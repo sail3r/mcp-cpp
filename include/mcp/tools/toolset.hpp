@@ -27,9 +27,11 @@
 #include <mcp/cap/capability.hpp>
 #include <mcp/cap/scheduler.hpp>
 #include <mcp/tools/host.hpp>
+#include <mcp/tools/state.hpp>
 
 #include <cstdint>
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -90,6 +92,14 @@ make_provider(HostServices svc,
 // Every built-in tool as make_provider advertises it with every family on:
 // what a host's audit or a test compares against.
 [[nodiscard]] std::vector<mcp::Tool> builtin_tools();
+
+// ── Session lifetime ──────────────────────────────────────────────────────
+// Stop and forget every process session whose owner `ended` accepts, e.g.
+// when a subagent run or an editor session ends. `ended` runs under the
+// state's exclusion, so it must not call back into the state. Returns how
+// many were stopped.
+std::size_t stop_sessions(StateAccess& state,
+                          const std::function<bool(const state::Owner&)>& ended);
 
 // A cap::EffectFn keyed off the RICH built-in effect table (effects_for_builtin)
 // + the built-in path-extraction, so the effect-aware parallel scheduler

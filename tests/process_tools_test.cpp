@@ -47,6 +47,16 @@ static mcp::cap::Result call(mcp::cap::CapabilityProvider& p,
     return p.execute(mcp::cap::Request{name, std::move(args)});
 }
 
+// A call from a given owner (the host's thread id, and the reader in it).
+static mcp::cap::Result call_as(mcp::cap::CapabilityProvider& p, const std::string& conversation,
+                                const std::string& reader, const std::string& name,
+                                mcp::Json args) {
+    mcp::cap::Request req{name, std::move(args)};
+    req.conversation = conversation;
+    req.reader       = reader;
+    return p.execute(req);
+}
+
 static bool contains(const std::string& hay, const char* needle) {
     return hay.find(needle) != std::string::npos;
 }
@@ -72,6 +82,12 @@ struct LockedStateAccess final : StateAccess {
         std::lock_guard lk(m);
         f(state);
     }
+};
+
+// A session that never ends, to fill the cap without starting programs.
+struct IdleSession final : Session {
+    Read read(std::chrono::milliseconds, std::size_t) override { return {}; }
+    void stop() noexcept override {}
 };
 
 int main() {
@@ -443,6 +459,60 @@ int main() {
         mcp::Json s = mcp::Json::object(); s["id"] = id;
         (void)call(*provider, "process_stop", s);
         std::puts("shared env: ok");
+    }
+
+    // ── 12. a session belongs to the conversation that started it ──────────
+    //    Another conversation can neither poll, stop nor list it; a subagent
+    //    run inside the same conversation can. stop_sessions ends an owner's.
+    {
+        mcp::Json a = mcp::Json::object();
+        a["command"] = "sleep 30";
+        auto r = call_as(*provider, "conv-A", "", "process_start", a);
+        CHECK(!r.is_error);
+        auto id = extract_id(r.text);
+        CHECK(!id.empty());
+        mcp::Json p = mcp::Json::object(); p["id"] = id; p["wait_ms"] = 0;
+
+        auto other = call_as(*provider, "conv-B", "", "process_poll", p);
+        CHECK(other.is_error);
+        CHECK(contains(other.text, "(no live sessions)"));
+        CHECK(call_as(*provider, "conv-B", "", "process_stop", p).is_error);
+        CHECK(!call_as(*provider, "conv-A", "subagent:tester:1", "process_poll", p).is_error);
+
+        const auto stopped = stop_sessions(*ws_state, [](const state::Owner& o) {
+            return o.conversation == "conv-B";
+        });
+        CHECK(stopped == 0);
+        CHECK(!call_as(*provider, "conv-A", "", "process_poll", p).is_error);
+        CHECK(stop_sessions(*ws_state, [](const state::Owner& o) {
+            return o.conversation == "conv-A" && o.reader.empty();
+        }) == 1);
+        CHECK(call_as(*provider, "conv-A", "", "process_poll", p).is_error);
+        std::puts("owner seclusion + stop_sessions: ok");
+    }
+
+    // ── 13. the cap is shared, and a shell session counts toward it ────────
+    {
+        ws_state->with([](ToolState& s) {
+            for (int i = 0; i < 64; ++i) {
+                auto e = std::make_shared<state::Proc>();
+                e->id      = "idle-" + std::to_string(i);
+                e->session = std::make_shared<IdleSession>();
+                e->owner   = {"conv-full", ""};
+                s.procs.emplace(e->id, std::move(e));
+            }
+        });
+        mcp::Json a = mcp::Json::object(); a["command"] = "sleep 30";
+        auto r = call_as(*provider, "conv-C", "", "process_start", a);
+        CHECK(r.is_error);
+        CHECK(contains(r.text, "limit reached (64"));
+        mcp::Json sh = mcp::Json::object();
+        sh["command"] = "true"; sh["on_timeout"] = "background";
+        auto s = call_as(*provider, "conv-C", "", "shell", sh);
+        CHECK(s.is_error);
+        CHECK(contains(s.text, "limit reached (64"));
+        CHECK(stop_sessions(*ws_state, [](const state::Owner&) { return true; }) == 64);
+        std::puts("shared cap: ok");
     }
 
     fs::remove_all(root);

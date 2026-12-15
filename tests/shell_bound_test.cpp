@@ -130,12 +130,12 @@ int main() {
         CHECK(!has(r.text, "elided"));
     }
 
-    // ── soft timeout: the command becomes a session and finishes there ──
+    // ── on_timeout=background: the command becomes a session and finishes there
     auto procs = [&](const char* name, mcp::Json a) {
         return provider->execute(mcp::cap::Request{name, std::move(a)});
     };
     {
-        auto r = run({{"command", "sleep 3; echo done"}, {"timeout", 1}});
+        auto r = run({{"command", "sleep 3; echo done"}, {"timeout", 1}, {"on_timeout", "background"}});
         CHECK(!r.is_error);
         CHECK(has(r.text, "still running as background session proc-"));
         CHECK(has(r.text, "Full log: "));
@@ -151,6 +151,25 @@ int main() {
         CHECK(done);
         CHECK(exit0);
         procs("process_stop", {{"id", id}});
+    }
+    // ── by default a timeout never keeps a session ───────────────────────
+    // The kill itself is the host's (this test Exec has no budgets); what the
+    // tool decides is not to run the command as a session it could keep.
+    {
+        auto r = run({{"command", "echo started; sleep 2; echo done"}, {"timeout", 1}});
+        CHECK(!r.is_error);
+        CHECK(has(r.text, "started"));
+        CHECK(!has(r.text, "background session"));
+    }
+    // ── background is refused when the request cannot poll or stop sessions
+    {
+        mcp::cap::Request req{"shell", {{"command", "true"}, {"on_timeout", "background"}}};
+        req.reachable_tools = std::vector<std::string>{"shell", "process_poll"};
+        auto r = provider->execute(req);
+        CHECK(r.is_error);
+        CHECK(has(r.text, "on_timeout=\"background\" is unavailable"));
+        req.reachable_tools->push_back("process_stop");
+        CHECK(!provider->execute(req).is_error);
     }
     // ── on_timeout=kill: no session is left behind ──────────────────────
     {
@@ -198,8 +217,9 @@ int main() {
         CHECK(!has(ok.text, "waiting for input"));
     }
     // ── pipe hint ───────────────────────────────────────────────────────
+    // background: the tool's own clock times it out (this test Exec has no budgets).
     {
-        auto r = run({{"command", "sleep 3 | tail -5"}, {"timeout", 1}});
+        auto r = run({{"command", "sleep 3 | tail -5"}, {"timeout", 1}, {"on_timeout", "background"}});
         CHECK(has(r.text, "buffered by the pipe"));
         auto p = r.text.find("session proc-");
         if (p != std::string::npos)

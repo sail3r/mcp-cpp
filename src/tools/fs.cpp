@@ -400,7 +400,7 @@ ExecResult run_read(const Call& call, const ReadArgs& a) {
             auto canon = call.fs().canonical(p, canon_ec);
             if (!canon_ec) {
                 auto seen = call.with([&](ToolState& st) -> std::optional<ReadCacheEntry> {
-                    auto it = st.reads.find({call.reader, canon.string()});
+                    auto it = st.reads.find({call.owner(), canon.string()});
                     if (it == st.reads.end()) return std::nullopt;
                     return it->second;
                 });
@@ -664,7 +664,7 @@ ExecResult run_read(const Call& call, const ReadArgs& a) {
                 // with "you already read this" would be answering a request
                 // for content with a table of contents.
                 call.with([&](ToolState& st) {
-                    st.reads[{call.reader, canon.string()}] = ReadCacheEntry{current_mtime, 1, 1, 0, {}, 0};
+                    st.reads[{call.owner(), canon.string()}] = ReadCacheEntry{current_mtime, 1, 1, 0, {}, 0};
                 });
             }
         }
@@ -831,7 +831,7 @@ ExecResult run_read(const Call& call, const ReadArgs& a) {
                                  static_cast<std::uintmax_t>(content.size())}
                 : ReadCacheEntry{current_mtime, 1, 1, 0, {}, 0};
             call.with([&](ToolState& st) {
-                st.reads[{call.reader, canon.string()}] = std::move(entry);
+                st.reads[{call.owner(), canon.string()}] = std::move(entry);
             });
         }
     }

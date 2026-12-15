@@ -47,6 +47,10 @@ using util::ExecResult;
 
 namespace {
 
+// Seconds. A timeout stops the command unless the caller asked to keep it.
+constexpr int kDefaultTimeout = 90;
+constexpr int kMaxTimeout     = 900;
+
 // (ANSI/OSC stripping moved to the subprocess capture boundary itself —
 // util::strip_terminal_controls in tools/util/utf8.cpp — so LIVE progress
 // snapshots are cleaned too, not just the final output. The local
@@ -60,7 +64,7 @@ struct BashArgs {
     bool        timeout_given = false;  // caller set timeout/timeout_ms
     std::string cd;        // optional; empty = inherit cwd
     bool        cd_given = false;   // the caller passed `cd` (beats shell_cwd)
-    bool        kill_on_timeout = false;   // on_timeout="kill"
+    bool        background_on_timeout = false;   // on_timeout="background"
     std::string on_timeout_in;
     std::vector<std::pair<std::string, std::string>> env;  // caller overrides
     std::string display_description;
@@ -72,7 +76,7 @@ struct BashArgs {
     // the model gets the slice. 0 = unbounded.
     int         head_lines = 0;
     int         tail_lines = 0;
-    int         timeout = 60;   // [1, 600]
+    int         timeout = kDefaultTimeout;   // [1, kMaxTimeout]
     std::optional<int> timeout_in, timeout_ms_in;
     json        env_in;
 };
@@ -180,19 +184,21 @@ std::expected<BashArgs, ToolError> check_bash_args(BashArgs a, const util::Bound
     if (cmd.empty())
         return std::unexpected(ToolError::invalid_args("command must not be empty"));
 
-    int timeout_int = a.timeout_in.value_or(60);
+    int timeout_int = a.timeout_in.value_or(kDefaultTimeout);
     const bool timeout_given = a.timeout_in.has_value() || a.timeout_ms_in.has_value();
     if (a.timeout_ms_in && *a.timeout_ms_in > 0) timeout_int = (*a.timeout_ms_in + 999) / 1000;
     // Out-of-range: clamp UP to the max rather than silently resetting a
-    // too-large request to the 60s default — a model asking for 600s wants
-    // MORE time, and 60 would time out the very command it was raised for.
-    if (timeout_int <= 0) timeout_int = 60;
-    else if (timeout_int > 600) timeout_int = 600;
+    // too-large request to the default: a model asking for more time wants
+    // MORE time, and the default would time out the very command it was raised for.
+    if (timeout_int <= 0) timeout_int = kDefaultTimeout;
+    else if (timeout_int > kMaxTimeout) timeout_int = kMaxTimeout;
 
-    if (a.on_timeout_in.empty() || a.on_timeout_in == "background") a.kill_on_timeout = false;
-    else if (a.on_timeout_in == "kill") a.kill_on_timeout = true;
+    // Kill by default: a kept session lives until someone stops it, so only
+    // an explicit request keeps one (run_bash also checks it can be reached).
+    if (a.on_timeout_in.empty() || a.on_timeout_in == "kill") a.background_on_timeout = false;
+    else if (a.on_timeout_in == "background") a.background_on_timeout = true;
     else return std::unexpected(ToolError::invalid_args(
-        "on_timeout must be \"background\" or \"kill\""));
+        "on_timeout must be \"kill\" or \"background\""));
 
     a.cd_given = !a.cd.empty();
 
@@ -382,9 +388,25 @@ std::string explain_exit_code(int code) {
 #endif
 }
 
+// A kept session is only useful if this request can poll and stop it.
+bool sessions_reachable(const Call& call) {
+    if (!call.reachable_tools) return true;
+    const auto& r = *call.reachable_tools;
+    return std::ranges::contains(r, std::string_view{"process_poll"})
+        && std::ranges::contains(r, std::string_view{"process_stop"});
+}
+
 ExecResult run_bash(const BashArgs& a, CallExec& exec) {
     const std::string& cmd_str = a.command;
     const int           tmo_s   = a.timeout;
+
+    if (a.background_on_timeout) {
+        if (!sessions_reachable(exec.call()))
+            return std::unexpected(ToolError::invalid_args(
+                "on_timeout=\"background\" is unavailable here: this request "
+                "cannot poll or stop a process session; omit on_timeout"));
+        if (auto room = admit_session(exec.call()); !room) return std::unexpected(room.error());
+    }
 
     std::string effective = cmd_str;
     // Real working directory (passed to the child via chdir), NOT a `cd &&`
@@ -441,13 +463,13 @@ ExecResult run_bash(const BashArgs& a, CallExec& exec) {
     if (a.timeout_given) ereq.budgets.wall = std::chrono::seconds{tmo_s};
     ereq.max_output_bytes = kCaptureCap;
 
-    // Soft timeout: run it as a process session from the start, so running
-    // out of time leaves it alive and adoptable instead of dead. Falls back
-    // to the blocking run when the host can't start sessions.
+    // on_timeout="background": run it as a process session from the start,
+    // so running out of time leaves it alive and adoptable instead of dead.
+    // Falls back to the blocking run when the host can't start sessions.
     tools::ExecResult res;
     std::optional<StartedProc> bg;   // set: still running, now a session
     bool ran = false;
-    if (!a.kill_on_timeout) {
+    if (a.background_on_timeout) {
         ExecRequest sreq = ereq;
         sreq.budgets = {};   // we keep the clocks; the session must outlive them
         if (auto st = start_logged(exec.call(), exec, std::move(sreq))) {
@@ -644,19 +666,17 @@ ExecResult run_bash(const BashArgs& a, CallExec& exec) {
         else
             out << "Output so far:\n\n" << fence(r.output);
         out << "\n\n[still running as background session " << bg->id << " after "
-            << a.timeout << "s \xe2\x80\x94 poll with process_poll id=" << bg->id
-            << " (use wait_ms), stop with process_stop."
+            << a.timeout << "s."
             << (bg->log.empty() ? std::string{} : " Full log: " + bg->log) << "]";
     } else if (r.timed_out) {
         // Teach the recovery path: a bare "timed out" invites re-running the
         // same command with the same deadline.
-        const char* next_step =
-            (a.timeout < 600)
-                ? "\n\nIf the command needs more time, retry with a larger "
-                  "`timeout` (max 600s) or on_timeout=\"background\"; for servers/watchers that never "
-                  "exit, use process_start instead."
-                : "\n\nThis was already the maximum timeout (600s); for "
-                  "long builds or servers, use process_start and poll it.";
+        const std::string next_step =
+            (a.timeout < kMaxTimeout)
+                ? "\n\nThe command was stopped. If it needs more time, retry with a larger "
+                  "`timeout` (max " + std::to_string(kMaxTimeout) + "s)."
+                : "\n\nThe command was stopped. This was already the maximum timeout ("
+                  + std::to_string(kMaxTimeout) + "s).";
         if (r.output.empty()) {
             out << "Command \"" << a.command << "\" timed out after "
                 << a.timeout << "s. No output was captured." << next_step;

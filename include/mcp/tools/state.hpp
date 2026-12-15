@@ -21,6 +21,7 @@
 #pragma once
 
 #include <chrono>
+#include <compare>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -41,6 +42,14 @@ class  FileSystem; // files.hpp
 struct Splitter;   // host.hpp
 
 namespace state {
+
+// Who per-call state belongs to: a conversation (the host's thread id) and,
+// within it, a reader (empty for the main context, one per subagent run).
+struct Owner {
+    std::string conversation;
+    std::string reader;
+    friend auto operator<=>(const Owner&, const Owner&) = default;
+};
 
 // repo_map's def/ref graph and its cache, kept in the tool state so a
 // repeat call on an unchanged tree skips the parse. Plain data: everything
@@ -105,6 +114,9 @@ struct Proc {
     std::string                           command;
     std::shared_ptr<tools::Session>       session;
     std::string                           log;   // full-output log path; may be empty
+    // Only calls from owner.conversation may poll or stop it; the host
+    // stops a whole owner's sessions when that owner ends (stop_sessions).
+    Owner                                 owner;
 };
 
 }  // namespace state
@@ -134,13 +146,15 @@ struct ToolState {
     // zed's private_files. The host fills it; empty refuses nothing.
     std::vector<std::string> private_names;
 
-    // `read`'s memory, keyed (reader, canonical path).
-    std::map<std::pair<std::string, std::string>, state::ReadSeen> reads;
+    // `read`'s memory, keyed (owner, canonical path), so one conversation's
+    // "already read" never answers another's.
+    std::map<std::pair<state::Owner, std::string>, state::ReadSeen> reads;
     // The last snapshot of every file read or written, keyed by canonical path.
     std::unordered_map<std::string, state::FileSnapshot> files;
 
-    // process_start's sessions. Entries are const: a tool takes one out and
-    // drops the state before talking to its Session.
+    // Process sessions (process_start, and a shell call kept running on
+    // timeout). Entries are const: a tool takes one out and drops the state
+    // before talking to its Session.
     std::unordered_map<std::string, std::shared_ptr<const state::Proc>> procs;
     static_assert(std::is_const_v<decltype(procs)::mapped_type::element_type>,
                   "a Proc in the map is immutable; mutable process state belongs "
@@ -192,6 +206,7 @@ struct Call {
     StateAccess*          state = nullptr;      // never null inside a tool body
     const Splitter*       splitter = nullptr;   // null: scans run inline
     FileSystem*           files = nullptr;      // the host's disk; see fs()
+    std::string           conversation;         // cap::Request::conversation
     std::string           reader;               // whose context a `read` serves
     // Trailers the host asked for on any commit this call makes.
     std::vector<std::string> commit_trailers;
@@ -212,6 +227,8 @@ struct Call {
     std::filesystem::path              scope_project;
 
     [[nodiscard]] bool cancel_requested() const { return cancelled && cancelled(); }
+
+    [[nodiscard]] state::Owner owner() const { return {conversation, reader}; }
 
     // The host's filesystem. Every file a tool touches goes through it.
     [[nodiscard]] FileSystem& fs() const noexcept { return *files; }

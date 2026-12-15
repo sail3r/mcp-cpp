@@ -124,6 +124,7 @@ make_provider(HostServices svc, ToolsetConfig cfg, std::string origin) {
                 call.state     = state.get();
                 call.splitter  = split.get();
                 call.files     = files.get();
+                call.conversation = req.conversation;
                 call.reader    = req.reader;
                 call.commit_trailers = req.commit_trailers;
                 call.reachable_tools = req.reachable_tools;

@@ -100,6 +100,9 @@ struct Request {
     // The same cancel as an event, when the caller has one. Lets a provider
     // react the moment it fires instead of polling `cancelled`.
     std::stop_token stop = {};
+    // The conversation the call belongs to (the host's thread id), opaque to
+    // the provider. State one call leaves for later ones is scoped by it.
+    std::string conversation = {};
     // Whose context the call serves (a conversation, a subagent run). A
     // provider that remembers what it has shown someone keys on this.
     std::string reader = {};

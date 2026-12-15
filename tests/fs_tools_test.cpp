@@ -352,6 +352,21 @@ TEST_CASE("fs_tools") {
         std::puts("read: cache hit serves content ok");
     }
 
+    // ── the cache is per conversation: another thread with the same reader
+    //    gets a fresh read, never another thread's "[cached" replay ─────────
+    {
+        auto args = obj(); args["path"] = wpath;
+        mcp::cap::Request req{"read", args};
+        req.conversation = "another-thread";
+        auto r1 = provider->execute(req);
+        assert(!r1.is_error);
+        assert(r1.text.find("[cached") == std::string::npos);
+        assert(r1.text.find("line1") != std::string::npos);
+        auto r2 = provider->execute(req);
+        assert(r2.text.find("[cached") != std::string::npos);
+        std::puts("read: cache keyed by conversation ok");
+    }
+
     // ── an edit in the SAME mtime tick still invalidates the cache ──────
     //
     // The cache proves "unchanged" by mtime. libstdc++ on macOS reports whole

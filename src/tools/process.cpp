@@ -41,7 +41,8 @@ using util::ToolOutput;
 namespace {
 
 constexpr std::size_t kRollingBytes = 128 * 1024;
-constexpr std::size_t kMaxSessions  = 32;
+// Shared by every owner: the machine's limit, not a conversation's.
+constexpr std::size_t kMaxSessions  = 64;
 
 using Entry = std::shared_ptr<const state::Proc>;
 
@@ -55,31 +56,42 @@ std::optional<int> exit_code_of(const std::optional<ExecOutcome>& o) {
     }, *o);
 }
 
+// Only the conversation that started a session sees it; another one's id
+// reads as unknown, so a reply never reveals that it exists.
+bool visible_to(const Call& call, const state::Proc& p) {
+    return p.owner.conversation == call.conversation;
+}
+
 Entry find_entry(const Call& call, const std::string& id) {
     return call.with([&](ToolState& s) -> Entry {
         auto it = s.procs.find(id);
-        return it == s.procs.end() ? nullptr : it->second;
+        return it == s.procs.end() || !visible_to(call, *it->second) ? nullptr : it->second;
     });
 }
 
 Entry take_entry(const Call& call, const std::string& id) {
     return call.with([&](ToolState& s) -> Entry {
         auto it = s.procs.find(id);
-        if (it == s.procs.end()) return nullptr;
+        if (it == s.procs.end() || !visible_to(call, *it->second)) return nullptr;
         auto e = std::move(it->second);
         s.procs.erase(it);
         return e;
     });
 }
 
-// " (live sessions: …)" for recovery hints.
+// " (live sessions: ...)" for recovery hints: this conversation's, sorted.
 std::string live_session_hint(const Call& call) {
-    return call.with([](ToolState& s) {
-        if (s.procs.empty()) return std::string{" (no live sessions)"};
-        std::string out = " (live sessions:";
-        for (const auto& [id, _] : s.procs) out += " " + id;
-        return out + ")";
+    auto ids = call.with([&](ToolState& s) {
+        std::vector<std::string> v;
+        for (const auto& [id, e] : s.procs)
+            if (visible_to(call, *e)) v.push_back(id);
+        return v;
     });
+    if (ids.empty()) return " (no live sessions)";
+    std::ranges::sort(ids);
+    std::string out = " (live sessions:";
+    for (const auto& id : ids) out += " " + id;
+    return out + ")";
 }
 
 // Read for up to `wait`, in slices so a cancelled call stops waiting.
@@ -142,6 +154,7 @@ void register_proc(const Call& call, const StartedProc& p, const std::string& co
         e->command = command;
         e->session = p.session;
         e->log     = p.log;
+        e->owner   = call.owner();
         s.procs.emplace(p.id, std::move(e));
     });
 }
@@ -150,29 +163,9 @@ void unregister_proc(const Call& call, const std::string& id) {
     call.with([&](ToolState& s) { s.procs.erase(id); });
 }
 
-namespace {
-
-struct StartArgs { std::string command; std::string cwd = "."; };
-
-const util::ArgSpec<StartArgs>& kStartArgs() {
-    static const util::ArgSpec<StartArgs> spec{
-        util::arg(&StartArgs::command, text_of(blocks::process_start::kArgs, "command")).required(),
-        util::arg(&StartArgs::cwd, text_of(blocks::process_start::kArgs, "cwd")),
-    };
-    return spec;
-}
-
-// The cwd must be inside the workspace; resolved to an absolute path.
-std::expected<StartArgs, ToolError> check_start(StartArgs a, const util::Bounds& b) {
-    auto checked = util::make_workspace_path_checked(a.cwd, "process_start", b);
-    if (!checked) return std::unexpected(checked.error());
-    a.cwd = checked->string();
-    return a;
-}
-
-ExecResult run_start(const Call& call, const StartArgs& args, CallExec& exec) {
+std::expected<void, ToolError> admit_session(const Call& call) {
     // Make room by dropping sessions whose program has ended. A model that
-    // starts many short-lived processes and never calls process_stop would
+    // starts many short-lived processes and never stops them would
     // otherwise hit the cap. Ended means reaped: there's nothing left to
     // read, the program can't produce more.
     auto [count, entries] = call.with([](ToolState& s) {
@@ -203,8 +196,33 @@ ExecResult run_start(const Call& call, const StartArgs& args, CallExec& exec) {
     entries.clear();
     if (count >= kMaxSessions)
         return std::unexpected(ToolError::invalid_args(
-            "process session limit reached (32 live sessions); call "
-            "process_stop on one before starting another"));
+            "process session limit reached (" + std::to_string(kMaxSessions)
+            + " live sessions); stop one before starting another"));
+    return {};
+}
+
+namespace {
+
+struct StartArgs { std::string command; std::string cwd = "."; };
+
+const util::ArgSpec<StartArgs>& kStartArgs() {
+    static const util::ArgSpec<StartArgs> spec{
+        util::arg(&StartArgs::command, text_of(blocks::process_start::kArgs, "command")).required(),
+        util::arg(&StartArgs::cwd, text_of(blocks::process_start::kArgs, "cwd")),
+    };
+    return spec;
+}
+
+// The cwd must be inside the workspace; resolved to an absolute path.
+std::expected<StartArgs, ToolError> check_start(StartArgs a, const util::Bounds& b) {
+    auto checked = util::make_workspace_path_checked(a.cwd, "process_start", b);
+    if (!checked) return std::unexpected(checked.error());
+    a.cwd = checked->string();
+    return a;
+}
+
+ExecResult run_start(const Call& call, const StartArgs& args, CallExec& exec) {
+    if (auto room = admit_session(call); !room) return std::unexpected(room.error());
 
     // The cwd is DATA, not a shell prefix: a real chdir in the child, which a
     // sandbox applies as a workdir rather than as an access to allow.
@@ -270,9 +288,9 @@ struct PollArgs { std::string id; int max_chars = 30000; int wait_ms = 250; };
 // reply longer than this from the end.
 constexpr std::size_t kPollBudget = 30000;
 
-// wait_ms up to 300 s (the shell tool's max). A long block is safe: the
-// host returns the instant output arrives OR the child exits, and the wait
-// is sliced so a cancel is noticed.
+// wait_ms up to 300 s. A long block is safe: the host returns the instant
+// output arrives OR the child exits, and the wait is sliced so a cancel is
+// noticed.
 const util::ArgSpec<PollArgs>& kPollArgs() {
     static const util::ArgSpec<PollArgs> spec{
         util::arg(&PollArgs::id, text_of(blocks::process_poll::kArgs, "id")).required(),
@@ -386,3 +404,25 @@ void register_process_tools(Shells& shells, const std::shared_ptr<Exec>& exec) {
 }
 
 } // namespace mcp::tools::detail
+
+namespace mcp::tools {
+
+std::size_t stop_sessions(StateAccess& state,
+                          const std::function<bool(const state::Owner&)>& ended) {
+    std::vector<std::shared_ptr<const state::Proc>> gone;
+    state.with([&](ToolState& s) {
+        for (auto it = s.procs.begin(); it != s.procs.end();) {
+            if (ended(it->second->owner)) {
+                gone.push_back(std::move(it->second));
+                it = s.procs.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    });
+    // Outside the state's exclusion, like every other talk to a Session.
+    for (const auto& e : gone) e->session->stop();
+    return gone.size();
+}
+
+} // namespace mcp::tools

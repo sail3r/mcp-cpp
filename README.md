@@ -208,8 +208,9 @@ snapshot of every file they read or wrote, background processes, repo
 graphs — is a `ToolState` (`state.hpp`) the host owns and hands over as
 `svc.state`, together with how it is shared (`StateAccess::with`). Leave it
 null for a host that runs one call at a time. Per-call inputs ride on the
-request: `Request::reader` (whose context a `read` serves) and
-`Request::cancelled`. Running programs is always the host's (`svc.exec`),
+request: `Request::conversation` (whose process sessions and read memory a
+call may use), `Request::reader` (whose context a `read` serves) and
+`Request::cancelled`. A host ends an owner's sessions with `stop_sessions`. Running programs is always the host's (`svc.exec`),
 and so is its sandbox. So is the disk: every file a tool reads, writes, lists
 or stats goes through `svc.files` (`files.hpp`), and the tool library itself
 does no IO. The library ships no disk implementation; the tests have one in

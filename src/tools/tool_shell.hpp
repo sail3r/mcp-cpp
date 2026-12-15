@@ -13,8 +13,10 @@
 #include <mcp/tools/host.hpp>
 #include <mcp/tools/state.hpp>
 #include <mcp/tools/web_search.hpp>
+#include <mcp/tools/util/error.hpp>
 
 #include <chrono>
+#include <expected>
 #include <concepts>
 #include <functional>
 #include <memory>
@@ -130,14 +132,18 @@ void register_shell_tools(Shells&, const std::shared_ptr<Exec>&);  // shell
 void register_process_tools(Shells&, const std::shared_ptr<Exec>&);  // process_start/poll/stop
 
 // A process session with a full-output log (process.cpp). Shared by
-// process_start and shell's soft timeout.
+// process_start and shell's on_timeout="background".
 struct StartedProc {
     std::string              id;
     std::shared_ptr<Session> session;
     std::string              log;   // may be empty
 };
+// Room for one more session under the cap, pruning ended ones first. Every
+// path that registers a session asks this before starting the program.
+[[nodiscard]] std::expected<void, util::ToolError> admit_session(const Call& call);
 [[nodiscard]] std::expected<StartedProc, std::string>
 start_logged(const Call& call, CallExec& exec, ExecRequest req);
+// Registers the session as owned by the call's (conversation, reader).
 void register_proc(const Call& call, const StartedProc& p, const std::string& command);
 void unregister_proc(const Call& call, const std::string& id);
 void register_search_tools(Shells&, const std::shared_ptr<Exec>&);   // grep, glob, find_definition

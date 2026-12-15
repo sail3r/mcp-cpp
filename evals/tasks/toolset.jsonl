@@ -29,4 +29,4 @@
 {"name": "apply_patch: V4A is all-or-nothing", "tool": "apply_patch", "args": {"patch": "*** Begin Patch\n*** Add File: should_not_exist.md\n+x\n*** Update File: app.py\n@@\n-THIS LINE IS NOT IN THE FILE\n+y\n*** End Patch\n"}, "expect": {"is_error": true, "contains": ["app.py"]}}
 // ── shell: hints and soft timeout ───────────────────────────────────────────────
 {"name": "shell: non-interactive env", "tool": "shell", "args": {"command": "echo PAGER=$PAGER GTP=$GIT_TERMINAL_PROMPT"}, "expect": {"contains": ["PAGER=cat", "GTP=0"]}}
-{"name": "shell: a slow command becomes a background session", "tool": "shell", "args": {"command": "echo started; sleep 4; echo done", "timeout": 1}, "expect": {"contains": ["started", "background session", "process_poll"]}}
+{"name": "shell: on_timeout=background keeps a slow command as a session", "tool": "shell", "args": {"command": "echo started; sleep 4; echo done", "timeout": 1, "on_timeout": "background"}, "expect": {"contains": ["started", "background session"]}}
