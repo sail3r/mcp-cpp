@@ -94,6 +94,10 @@ make_provider(HostServices svc,
 // nullopt for a name the toolset doesn't have.
 [[nodiscard]] std::optional<EffectSet> effects_for_builtin(std::string_view name);
 
+// Every built-in tool as make_provider advertises it with every family on and
+// no description_notes: what a host's audit or a test compares against.
+[[nodiscard]] std::vector<mcp::Tool> builtin_tools();
+
 // A cap::EffectFn keyed off the RICH built-in effect table (effects_for_builtin)
 // + the built-in path-extraction, so the effect-aware parallel scheduler
 // (mcp/cap/scheduler.hpp) reasons about the batteries-included tools precisely

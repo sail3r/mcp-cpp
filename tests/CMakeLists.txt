@@ -51,6 +51,8 @@ add_executable(mcp_tests
     tool_robustness_test.cpp
 )
 target_link_libraries(mcp_tests PRIVATE mcp::mcp mcp::tools mcp_test_disk doctest::doctest Threads::Threads)
+# Fixtures a test compares against (tests/fixtures).
+target_compile_definitions(mcp_tests PRIVATE MCP_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
 doctest_discover_tests(mcp_tests)
 

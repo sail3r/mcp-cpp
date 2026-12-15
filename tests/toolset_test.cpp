@@ -9,6 +9,7 @@
 //   • the host backend receives exactly the parsed request.
 
 #include "support/disk_files.hpp"
+#include <mcp/tools/blocks/all.hpp>
 #include <mcp/tools/toolset.hpp>
 #include <mcp/tools/host.hpp>
 #include <mcp/cap/local.hpp>
@@ -18,8 +19,12 @@
 #include "test_exec.hpp"
 #include "test_state.hpp"
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 #include <unistd.h>
@@ -146,6 +151,86 @@ TEST_CASE("toolset: effect table is read off the registrations") {
     CHECK(effects_for_builtin("shell")->execs());
     CHECK(effects_for_builtin("remember").has_value());   // host-coupled tools too
     CHECK(!effects_for_builtin("not_a_tool").has_value());
+}
+
+TEST_CASE("toolset: every built-in tool's text comes from its block") {
+    // Both ways: every advertised tool has a block and sends exactly its text,
+    // and every block is advertised. A tool written around its block fails here.
+    const auto find = [](std::string_view name) -> const blocks::ToolBlock* {
+        for (const auto& b : blocks::kTools)
+            if (b.name == name) return &b;
+        return nullptr;
+    };
+    std::set<std::string, std::less<>> advertised;
+    for (const auto& t : builtin_tools()) {
+        advertised.insert(t.name);
+        const auto* b = find(t.name);
+        REQUIRE_MESSAGE(b, t.name << " has no block in blocks/all.hpp");
+        CHECK_MESSAGE(t.description.value_or("") == b->description, t.name << ": description");
+        const auto props = mcp::to_json(t.inputSchema).value("properties", mcp::Json::object());
+        std::set<std::string, std::less<>> keys, block_keys;
+        for (const auto& [k, v] : props.items()) keys.insert(k);
+        for (const auto& a : b->args) block_keys.insert(std::string{a.key});
+        CHECK_MESSAGE(keys == block_keys, t.name << ": the schema's keys are the block's");
+        for (const auto& a : b->args) {
+            const auto& p = props.value(std::string{a.key}, mcp::Json::object());
+            // A {} template is formatted at registration (common::kMemoryScope).
+            if (a.text.find("{}") != std::string_view::npos) continue;
+            CHECK_MESSAGE(p.value("description", std::string{}) == a.text, t.name << "." << a.key);
+        }
+    }
+    for (const auto& b : blocks::kTools)
+        CHECK_MESSAGE(advertised.contains(b.name), b.name << " has a block but is not advertised");
+}
+
+TEST_CASE("toolset: edit's edits[] items take their text from the block") {
+    for (const auto& t : builtin_tools()) {
+        if (t.name != "edit") continue;
+        const auto items = mcp::to_json(t.inputSchema)["properties"]["edits"]["items"]["properties"];
+        CHECK(items.size() == std::size(blocks::edit::kItemArgs));
+        for (const auto& a : blocks::edit::kItemArgs)
+            CHECK_MESSAGE(items.value(std::string{a.key}, mcp::Json::object()).value("description", std::string{}) == a.text,
+                          "edits[]." << a.key);
+    }
+}
+
+namespace {
+// Drop every text a block owns, keeping the shape: a string-valued
+// "description" is text, an object-valued one is an argument named so.
+void strip_text(mcp::Json& j) {
+    if (j.is_object()) {
+        if (auto it = j.find("description"); it != j.end() && it->is_string()) j.erase(it);
+        for (auto& [k, v] : j.items()) strip_text(v);
+    } else if (j.is_array()) {
+        for (auto& v : j) strip_text(v);
+    }
+}
+} // namespace
+
+TEST_CASE("toolset: built-in schemas match the structure snapshot") {
+    // The blocks hold the text; this holds the rest of the wire: names,
+    // keys, types, required, enums, bounds, defaults and annotations. A change
+    // to any of them shows up as a diff of the fixture. To accept one, rerun
+    // with MCP_UPDATE_SNAPSHOTS=1 and review that diff.
+    mcp::Json all = mcp::Json::array();
+    for (const auto& t : builtin_tools()) {
+        mcp::Json j = mcp::to_json(t);
+        strip_text(j);
+        all.push_back(std::move(j));
+    }
+    const std::string got = all.dump(2) + "\n";
+    const auto path = std::filesystem::path{MCP_TESTS_DIR} / "fixtures" / "tool_structure.json";
+    if (const char* u = std::getenv("MCP_UPDATE_SNAPSHOTS"); u && *u && *u != '0') {
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream{path, std::ios::binary} << got;
+        MESSAGE("wrote " << path.string());
+        return;
+    }
+    std::ifstream in{path, std::ios::binary};
+    REQUIRE_MESSAGE(in, path.string() << " is missing: run with MCP_UPDATE_SNAPSHOTS=1");
+    const std::string want{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
+    CHECK_MESSAGE(got == want, "built-in tool structure changed: rerun with MCP_UPDATE_SNAPSHOTS=1 and review the diff of "
+                                   << path.string());
 }
 
 TEST_CASE("toolset: a result carries effects and changes as typed fields") {

@@ -163,4 +163,15 @@ std::optional<EffectSet> effects_for_builtin(std::string_view name) {
     return std::nullopt;
 }
 
+std::vector<mcp::Tool> builtin_tools() {
+    // The same registrations as effects_for_builtin, kept whole.
+    ToolsetConfig all;
+    detail::Shells shells(all);
+    detail::register_all(shells, detail::declare_only_services(), all);
+    std::vector<mcp::Tool> out;
+    out.reserve(shells.items().size());
+    for (auto& s : shells.items()) out.push_back(std::move(s.tool));
+    return out;
+}
+
 } // namespace mcp::tools

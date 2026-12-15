@@ -1,0 +1,1582 @@
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "pin": {
+          "default": false,
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "project"
+          ],
+          "type": "string"
+        },
+        "supersedes": {
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
+    },
+    "name": "remember"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "dry_run": {
+          "default": false,
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "project"
+          ],
+          "type": "string"
+        },
+        "substring": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "forget"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "confirm": {
+          "default": false,
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "project"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "type": "object"
+    },
+    "name": "wipe_memory"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "todos": {
+          "items": {
+            "properties": {
+              "content": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "in_progress",
+                  "completed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "content",
+              "status"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "todos"
+      ],
+      "type": "object"
+    },
+    "name": "todo"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "skill"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "k": {
+          "default": 6,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "search_docs"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "k": {
+          "default": 6,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "search_code"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "agent_type": {
+          "default": "general",
+          "enum": [
+            "explorer",
+            "reviewer",
+            "tester",
+            "coder",
+            "general"
+          ],
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    },
+    "name": "task"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "end_line": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "read"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "file_path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_path",
+        "content"
+      ],
+      "type": "object"
+    },
+    "name": "write"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "max_depth": {
+          "default": 3,
+          "maximum": 16,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "recursive": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_dir"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "max_entries": {
+          "default": 400,
+          "maximum": 2000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "outline"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "destination": {
+          "type": "string"
+        },
+        "overwrite": {
+          "default": false,
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "destination"
+      ],
+      "type": "object"
+    },
+    "name": "move"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "recursive": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "remove"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "edits": {
+          "items": {
+            "properties": {
+              "expected_replacements": {
+                "type": "integer"
+              },
+              "line": {
+                "type": "integer"
+              },
+              "new_text": {
+                "type": "string"
+              },
+              "old_text": {
+                "type": "string"
+              },
+              "regex": {
+                "default": false,
+                "type": "boolean"
+              },
+              "replace_all": {
+                "default": false,
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "old_text",
+              "new_text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "edits"
+      ],
+      "type": "object"
+    },
+    "name": "edit"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "patch": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "patch"
+      ],
+      "type": "object"
+    },
+    "name": "apply_patch"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "cd": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "head_lines": {
+          "default": 0,
+          "maximum": 2000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "on_timeout": {
+          "type": "string"
+        },
+        "tail_lines": {
+          "default": 0,
+          "maximum": 2000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "timeout": {
+          "type": "integer"
+        },
+        "timeout_ms": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
+    "name": "shell"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "cwd": {
+          "default": ".",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "type": "object"
+    },
+    "name": "process_start"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "max_chars": {
+          "default": 30000,
+          "maximum": 30000,
+          "minimum": 1000,
+          "type": "integer"
+        },
+        "wait_ms": {
+          "default": 250,
+          "maximum": 300000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "process_poll"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "process_stop"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "case_sensitive": {
+          "type": "boolean"
+        },
+        "context": {
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "exclude": {
+          "type": "string"
+        },
+        "glob": {
+          "type": "string"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "type": "integer"
+        },
+        "output": {
+          "default": "content",
+          "enum": [
+            "content",
+            "files",
+            "count"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "word": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "name": "grep"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "name": "glob"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol"
+      ],
+      "type": "object"
+    },
+    "name": "find_definition"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "expand": {
+          "default": false,
+          "type": "boolean"
+        },
+        "glob": {
+          "type": "string"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "name": "search_structural"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "apply": {
+          "default": false,
+          "type": "boolean"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "glob": {
+          "type": "string"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "rewrite": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "rewrite"
+      ],
+      "type": "object"
+    },
+    "name": "rewrite_structural"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "budget": {
+          "default": 8000,
+          "maximum": 60000,
+          "minimum": 1000,
+          "type": "integer"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "focus": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "repo_map"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "case_sensitive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "column": {
+          "default": 0,
+          "type": "integer"
+        },
+        "count": {
+          "default": false,
+          "type": "boolean"
+        },
+        "delimiter": {
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "glob": {
+          "type": "string"
+        },
+        "group": {
+          "default": 0,
+          "type": "integer"
+        },
+        "limit": {
+          "default": 500,
+          "maximum": 5000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "response_format": {
+          "enum": [
+            "concise",
+            "detailed"
+          ],
+          "type": "string"
+        },
+        "sort": {
+          "default": false,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "with_location": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "name": "extract"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "by": {
+          "default": "file",
+          "enum": [
+            "file",
+            "match",
+            "capture"
+          ],
+          "type": "string"
+        },
+        "case_sensitive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "glob": {
+          "type": "string"
+        },
+        "group": {
+          "default": 1,
+          "type": "integer"
+        },
+        "limit": {
+          "default": 100,
+          "maximum": 2000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "op": {
+          "default": "count",
+          "enum": [
+            "count",
+            "list",
+            "sum"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "word": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "name": "aggregate"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "apply": {
+          "default": false,
+          "type": "boolean"
+        },
+        "case_sensitive": {
+          "default": true,
+          "type": "boolean"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "find": {
+          "type": "string"
+        },
+        "glob": {
+          "type": "string"
+        },
+        "max_preview": {
+          "default": 40,
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "default": ".",
+          "type": "string"
+        },
+        "regex": {
+          "default": false,
+          "type": "boolean"
+        },
+        "replacement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "find",
+        "replacement"
+      ],
+      "type": "object"
+    },
+    "name": "replace"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "case_sensitive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "context": {
+          "default": 2,
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "invert": {
+          "default": false,
+          "type": "boolean"
+        },
+        "max_lines": {
+          "default": 800,
+          "maximum": 5000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string"
+        },
+        "word": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "pattern"
+      ],
+      "type": "object"
+    },
+    "name": "read_filter"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "compact": {
+          "default": true,
+          "type": "boolean"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "json": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "query": {
+          "default": ".",
+          "type": "string"
+        },
+        "raw": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "json_query"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "diagnostics"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "filter": {
+          "type": "string"
+        },
+        "repeat": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "target": {
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "default": 120,
+          "maximum": 1800,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "test"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_status"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "context": {
+          "default": 3,
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "staged": {
+          "default": false,
+          "type": "boolean"
+        },
+        "stat_only": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_diff"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "count": {
+          "default": 20,
+          "type": "integer"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "oneline": {
+          "default": false,
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        },
+        "ref": {
+          "default": "HEAD",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_log"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "format": {
+          "default": "commit",
+          "enum": [
+            "commit",
+            "file"
+          ],
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "ref": {
+          "default": "HEAD",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_show"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "end_line": {
+          "default": 0,
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "ref": {
+          "default": "HEAD",
+          "type": "string"
+        },
+        "start_line": {
+          "default": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "git_blame"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "amend": {
+          "default": false,
+          "type": "boolean"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "files": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "stage_all": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_commit"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "default": "list",
+          "enum": [
+            "list",
+            "create",
+            "switch",
+            "delete"
+          ],
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "force": {
+          "default": false,
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "start_point": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_branch"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "default": "list",
+          "enum": [
+            "list",
+            "push",
+            "pop",
+            "apply",
+            "drop",
+            "show"
+          ],
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "include_untracked": {
+          "default": false,
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_stash"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "enum": [
+            "onto",
+            "continue",
+            "abort",
+            "skip"
+          ],
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "upstream": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "type": "object"
+    },
+    "name": "git_rebase"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "default": "pick",
+          "enum": [
+            "pick",
+            "continue",
+            "abort",
+            "skip"
+          ],
+          "type": "string"
+        },
+        "commits": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "no_commit": {
+          "default": false,
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "git_cherry_pick"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "display_description": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "object"
+        },
+        "max_chars": {
+          "default": 64000,
+          "maximum": 200000,
+          "minimum": 500,
+          "type": "integer"
+        },
+        "method": {
+          "default": "GET",
+          "type": "string"
+        },
+        "render": {
+          "type": "string"
+        },
+        "start_char": {
+          "default": 0,
+          "maximum": 50000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    },
+    "name": "web_fetch"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "allowed_domains": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "blocked_domains": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "count": {
+          "default": 10,
+          "type": "integer"
+        },
+        "display_description": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "web_search"
+  }
+]

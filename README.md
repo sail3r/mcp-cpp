@@ -222,6 +222,24 @@ structured payload under a reserved key (`meta.hpp`): an **`EffectSet`**
 and, for write/edit, a **`FileChange`** (before/after for a diff-review UI). A
 host that cares decodes them; one that doesn't just sees the text.
 
+### What the model reads: tool blocks
+
+Every word a model is told about a built-in tool lives in one header per tool,
+`include/mcp/tools/blocks/<family>/<tool>.hpp`: its description and the text
+of each argument (`kArgs`, key and text), as sent. Edit the prose there. The
+tool's `.cpp` keeps each argument's member, type, bounds and decoding, and
+names its text by key (`text_of(blocks::read::kArgs, "offset")`), so a key the
+block doesn't list fails the build. `blocks/all.hpp` lists every block.
+
+- `src/tools/blocks.cpp` checks each block at compile time: valid UTF-8, no
+  stray whitespace, a description of at most 1500 bytes, unique keys and names.
+- `tests/toolset_test.cpp` checks every advertised tool sends exactly its
+  block's text, and keeps the rest of the wire (keys, types, required, enums,
+  bounds, annotations) in `tests/fixtures/tool_structure.json`. To accept a
+  change to it, run the tests with `MCP_UPDATE_SNAPSHOTS=1` and review the
+  fixture's diff.
+- `builtin_tools()` returns every tool as `make_provider` advertises it.
+
 ## Effect-aware parallel tool scheduling
 
 A differentiator no other MCP client ships. When a model emits a **batch** of
@@ -281,6 +299,7 @@ exactly where it must.
 | `mcp/cap/scheduler.hpp` | effect-aware parallel tool scheduling (see above)      |
 | `mcp/tools/toolset.hpp` | compiled batteries-included toolset (`MCP_BUILD_TOOLS`) |
 | `mcp/tools/host.hpp` | `HostServices` IoC seam for host-coupled tool shells      |
+| `mcp/tools/blocks/`  | what the model reads about each built-in tool, one header per tool |
 | `mcp/mcp.hpp`        | umbrella include (core protocol)                          |
 
 ## Quick start — a server
