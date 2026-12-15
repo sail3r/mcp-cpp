@@ -12,6 +12,17 @@
 #include <mcp/tools/util/fs_helpers.hpp>
 #include <mcp/tools/util/utf8.hpp>
 #include <mcp/tools/util/error.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/git/git_blame.hpp>
+#include <mcp/tools/blocks/git/git_branch.hpp>
+#include <mcp/tools/blocks/git/git_cherry_pick.hpp>
+#include <mcp/tools/blocks/git/git_commit.hpp>
+#include <mcp/tools/blocks/git/git_diff.hpp>
+#include <mcp/tools/blocks/git/git_log.hpp>
+#include <mcp/tools/blocks/git/git_rebase.hpp>
+#include <mcp/tools/blocks/git/git_show.hpp>
+#include <mcp/tools/blocks/git/git_stash.hpp>
+#include <mcp/tools/blocks/git/git_status.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -456,9 +467,8 @@ struct GitStatusArgs {
 // becomes `/` and makes `git -C / status` fail "not a git repository".
 const util::ArgSpec<GitStatusArgs>& kGitStatusArgs() {
     static const util::ArgSpec<GitStatusArgs> spec{
-        util::arg(&GitStatusArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitStatusArgs::root, "path", "Repository path (default: cwd)"),
+        util::arg(&GitStatusArgs::display_description, text_of(blocks::git_status::kArgs, "display_description")),
+        util::arg(&GitStatusArgs::root, text_of(blocks::git_status::kArgs, "path")),
     };
     return spec;
 }
@@ -583,15 +593,12 @@ struct GitDiffArgs {
 
 const util::ArgSpec<GitDiffArgs>& kGitDiffArgs() {
     static const util::ArgSpec<GitDiffArgs> spec{
-        util::arg(&GitDiffArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitDiffArgs::path, "path", "File or directory to diff"),
-        util::arg(&GitDiffArgs::staged, "staged", "Show staged changes (default: false)"),
-        util::arg(&GitDiffArgs::ref, "ref", "Git ref or range (e.g. HEAD~3, main..HEAD)"),
-        util::arg(&GitDiffArgs::stat_only, "stat_only", "Only the per-file "
-                  "change summary, no patch body — cheap for large diffs (default: false)"),
-        util::arg(&GitDiffArgs::context, "context", "Lines of context "
-                  "around each hunk (default: 3, 0–100)").range(0, 100),
+        util::arg(&GitDiffArgs::display_description, text_of(blocks::git_diff::kArgs, "display_description")),
+        util::arg(&GitDiffArgs::path, text_of(blocks::git_diff::kArgs, "path")),
+        util::arg(&GitDiffArgs::staged, text_of(blocks::git_diff::kArgs, "staged")),
+        util::arg(&GitDiffArgs::ref, text_of(blocks::git_diff::kArgs, "ref")),
+        util::arg(&GitDiffArgs::stat_only, text_of(blocks::git_diff::kArgs, "stat_only")),
+        util::arg(&GitDiffArgs::context, text_of(blocks::git_diff::kArgs, "context")).range(0, 100),
     };
     return spec;
 }
@@ -676,12 +683,11 @@ struct GitLogArgs {
 
 const util::ArgSpec<GitLogArgs>& kGitLogArgs() {
     static const util::ArgSpec<GitLogArgs> spec{
-        util::arg(&GitLogArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitLogArgs::count, "count", "Number of commits (default: 20)"),
-        util::arg(&GitLogArgs::path, "path", "Filter by file path"),
-        util::arg(&GitLogArgs::ref, "ref", "Branch or ref (default: HEAD)"),
-        util::arg(&GitLogArgs::oneline, "oneline", "One-line format (default: false)"),
+        util::arg(&GitLogArgs::display_description, text_of(blocks::git_log::kArgs, "display_description")),
+        util::arg(&GitLogArgs::count, text_of(blocks::git_log::kArgs, "count")),
+        util::arg(&GitLogArgs::path, text_of(blocks::git_log::kArgs, "path")),
+        util::arg(&GitLogArgs::ref, text_of(blocks::git_log::kArgs, "ref")),
+        util::arg(&GitLogArgs::oneline, text_of(blocks::git_log::kArgs, "oneline")),
     };
     return spec;
 }
@@ -737,16 +743,12 @@ struct GitCommitArgs {
 
 const util::ArgSpec<GitCommitArgs>& kGitCommitArgs() {
     static const util::ArgSpec<GitCommitArgs> spec{
-        util::arg(&GitCommitArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitCommitArgs::raw_message, "message", "Commit message "
-                  "(required unless amend=true, where it defaults to the existing message)"),
-        util::arg(&GitCommitArgs::files, "files", "Files to stage before committing"),
-        util::arg(&GitCommitArgs::stage_all, "stage_all", "Stage all changes (default: false)"),
-        util::arg(&GitCommitArgs::amend, "amend", "Amend the previous "
-                  "commit instead of creating a new one; omit message to keep it (default: false)"),
-        util::arg(&GitCommitArgs::path, "path", "Repository path "
-                  "(default: derived from files, else the current project)"),
+        util::arg(&GitCommitArgs::display_description, text_of(blocks::git_commit::kArgs, "display_description")),
+        util::arg(&GitCommitArgs::raw_message, text_of(blocks::git_commit::kArgs, "message")),
+        util::arg(&GitCommitArgs::files, text_of(blocks::git_commit::kArgs, "files")),
+        util::arg(&GitCommitArgs::stage_all, text_of(blocks::git_commit::kArgs, "stage_all")),
+        util::arg(&GitCommitArgs::amend, text_of(blocks::git_commit::kArgs, "amend")),
+        util::arg(&GitCommitArgs::path, text_of(blocks::git_commit::kArgs, "path")),
     };
     return spec;
 }
@@ -955,10 +957,9 @@ struct GitShowArgs {
 
 const util::ArgSpec<GitShowArgs>& kGitShowArgs() {
     static const util::ArgSpec<GitShowArgs> spec{
-        util::arg(&GitShowArgs::ref, "ref", "Commit/ref (default HEAD)."),
-        util::arg(&GitShowArgs::path, "path", "Optional workspace file/path filter."),
-        util::arg(&GitShowArgs::format, "format",
-                  "commit shows metadata+patch; file shows file contents at ref.")
+        util::arg(&GitShowArgs::ref, text_of(blocks::git_show::kArgs, "ref")),
+        util::arg(&GitShowArgs::path, text_of(blocks::git_show::kArgs, "path")),
+        util::arg(&GitShowArgs::format, text_of(blocks::git_show::kArgs, "format"))
             .one_of({"commit", "file"}),
     };
     return spec;
@@ -1008,10 +1009,10 @@ struct GitBlameArgs {
 
 const util::ArgSpec<GitBlameArgs>& kGitBlameArgs() {
     static const util::ArgSpec<GitBlameArgs> spec{
-        util::arg(&GitBlameArgs::path, "path", "Workspace file to annotate.").required(),
-        util::arg(&GitBlameArgs::ref, "ref", "Commit/ref (default HEAD)."),
-        util::arg(&GitBlameArgs::start, "start_line", "First line to annotate (1-based)."),
-        util::arg(&GitBlameArgs::end, "end_line", "Last line to annotate (inclusive)."),
+        util::arg(&GitBlameArgs::path, text_of(blocks::git_blame::kArgs, "path")).required(),
+        util::arg(&GitBlameArgs::ref, text_of(blocks::git_blame::kArgs, "ref")),
+        util::arg(&GitBlameArgs::start, text_of(blocks::git_blame::kArgs, "start_line")),
+        util::arg(&GitBlameArgs::end, text_of(blocks::git_blame::kArgs, "end_line")),
     };
     return spec;
 }
@@ -1057,19 +1058,13 @@ struct GitBranchArgs {
 
 const util::ArgSpec<GitBranchArgs>& kGitBranchArgs() {
     static const util::ArgSpec<GitBranchArgs> spec{
-        util::arg(&GitBranchArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitBranchArgs::action, "action", "list (default, read-only) | create | "
-                  "switch (checkout, creating if needed) | delete")
+        util::arg(&GitBranchArgs::display_description, text_of(blocks::git_branch::kArgs, "display_description")),
+        util::arg(&GitBranchArgs::action, text_of(blocks::git_branch::kArgs, "action"))
             .one_of({"list", "create", "switch", "delete"}),
-        util::arg(&GitBranchArgs::name, "name", "Branch name "
-                  "(required for create/switch/delete)"),
-        util::arg(&GitBranchArgs::start_point, "start_point", "Ref to base a "
-                  "new branch on (create/switch); default HEAD"),
-        util::arg(&GitBranchArgs::force, "force", "create: reset an "
-                  "existing branch; delete: drop even if unmerged (default: false)"),
-        util::arg(&GitBranchArgs::path, "path", "Repository path "
-                  "(default: the current project)"),
+        util::arg(&GitBranchArgs::name, text_of(blocks::git_branch::kArgs, "name")),
+        util::arg(&GitBranchArgs::start_point, text_of(blocks::git_branch::kArgs, "start_point")),
+        util::arg(&GitBranchArgs::force, text_of(blocks::git_branch::kArgs, "force")),
+        util::arg(&GitBranchArgs::path, text_of(blocks::git_branch::kArgs, "path")),
     };
     return spec;
 }
@@ -1222,18 +1217,13 @@ struct GitStashArgs {
 
 const util::ArgSpec<GitStashArgs>& kGitStashArgs() {
     static const util::ArgSpec<GitStashArgs> spec{
-        util::arg(&GitStashArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitStashArgs::action, "action", "list (default, read-only) | push (shelve "
-                  "changes) | pop | apply | drop | show")
+        util::arg(&GitStashArgs::display_description, text_of(blocks::git_stash::kArgs, "display_description")),
+        util::arg(&GitStashArgs::action, text_of(blocks::git_stash::kArgs, "action"))
             .one_of({"list", "push", "pop", "apply", "drop", "show"}),
-        util::arg(&GitStashArgs::message, "message", "Label for a push"),
-        util::arg(&GitStashArgs::ref, "ref", "Stash entry for "
-                  "pop/apply/drop/show, e.g. stash@{1} (default: latest)"),
-        util::arg(&GitStashArgs::include_untracked, "include_untracked", "push: also "
-                  "stash untracked files (default: false)"),
-        util::arg(&GitStashArgs::path, "path", "Repository path "
-                  "(default: the current project)"),
+        util::arg(&GitStashArgs::message, text_of(blocks::git_stash::kArgs, "message")),
+        util::arg(&GitStashArgs::ref, text_of(blocks::git_stash::kArgs, "ref")),
+        util::arg(&GitStashArgs::include_untracked, text_of(blocks::git_stash::kArgs, "include_untracked")),
+        util::arg(&GitStashArgs::path, text_of(blocks::git_stash::kArgs, "path")),
     };
     return spec;
 }
@@ -1328,17 +1318,12 @@ struct GitRebaseArgs {
 
 const util::ArgSpec<GitRebaseArgs>& kGitRebaseArgs() {
     static const util::ArgSpec<GitRebaseArgs> spec{
-        util::arg(&GitRebaseArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitRebaseArgs::action, "action", "onto (rebase onto <upstream>) | "
-                  "continue | abort | skip — drive an in-progress rebase")
+        util::arg(&GitRebaseArgs::display_description, text_of(blocks::git_rebase::kArgs, "display_description")),
+        util::arg(&GitRebaseArgs::action, text_of(blocks::git_rebase::kArgs, "action"))
             .required().one_of({"onto", "continue", "abort", "skip"}),
-        util::arg(&GitRebaseArgs::upstream, "upstream", "Ref to rebase onto "
-                  "(required for action=onto), e.g. main or origin/main"),
-        util::arg(&GitRebaseArgs::branch, "branch", "Branch to rebase "
-                  "(action=onto; default: current branch)"),
-        util::arg(&GitRebaseArgs::path, "path", "Repository path "
-                  "(default: the current project)"),
+        util::arg(&GitRebaseArgs::upstream, text_of(blocks::git_rebase::kArgs, "upstream")),
+        util::arg(&GitRebaseArgs::branch, text_of(blocks::git_rebase::kArgs, "branch")),
+        util::arg(&GitRebaseArgs::path, text_of(blocks::git_rebase::kArgs, "path")),
     };
     return spec;
 }
@@ -1415,17 +1400,12 @@ struct GitCherryPickArgs {
 
 const util::ArgSpec<GitCherryPickArgs>& kGitCherryPickArgs() {
     static const util::ArgSpec<GitCherryPickArgs> spec{
-        util::arg(&GitCherryPickArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&GitCherryPickArgs::action, "action", "pick (default; apply `commits` onto HEAD) "
-                  "| continue | abort | skip")
+        util::arg(&GitCherryPickArgs::display_description, text_of(blocks::git_cherry_pick::kArgs, "display_description")),
+        util::arg(&GitCherryPickArgs::action, text_of(blocks::git_cherry_pick::kArgs, "action"))
             .one_of({"pick", "continue", "abort", "skip"}),
-        util::arg(&GitCherryPickArgs::commits, "commits", "Commit ref(s) to apply (required for "
-                  "action=pick); a single string is also accepted"),
-        util::arg(&GitCherryPickArgs::no_commit, "no_commit", "Stage the changes "
-                  "without committing (default: false)"),
-        util::arg(&GitCherryPickArgs::path, "path", "Repository path "
-                  "(default: the current project)"),
+        util::arg(&GitCherryPickArgs::commits, text_of(blocks::git_cherry_pick::kArgs, "commits")),
+        util::arg(&GitCherryPickArgs::no_commit, text_of(blocks::git_cherry_pick::kArgs, "no_commit")),
+        util::arg(&GitCherryPickArgs::path, text_of(blocks::git_cherry_pick::kArgs, "path")),
     };
     return spec;
 }
@@ -1494,60 +1474,52 @@ void register_git_tools(Shells& sh, const std::shared_ptr<Exec>& exec) {
     if (!exec) return;   // git runs programs; no exec, no git tools
 
     sh.add("git_status",
-        "Show the current git status: branch, staged/unstaged changes, "
-        "untracked files, ahead/behind counts.",
+        blocks::git_status::kDescription,
         kGitStatusArgs().schema(), EffectSet{Effect::ReadFs},
         body<GitStatusArgs>([exec](const Call& c, const GitStatusArgs& a) { CallExec ce{*exec, c}; return run_git_status(c, a, ce); }, kGitStatusArgs()), 30'000);
 
     sh.add("git_diff",
-        "Show git diff. By default shows unstaged changes. Use staged=true "
-        "for staged changes, or specify a ref/range.",
+        blocks::git_diff::kDescription,
         kGitDiffArgs().schema(), EffectSet{Effect::ReadFs},
         body<GitDiffArgs>([exec](const Call& c, const GitDiffArgs& a) { CallExec ce{*exec, c}; return run_git_diff(c, a, ce); }, kGitDiffArgs()), 60'000);
 
     sh.add("git_log",
-        "Show git commit history. Returns commit hash, author, date, and message.",
+        blocks::git_log::kDescription,
         kGitLogArgs().schema(), EffectSet{Effect::ReadFs},
         body<GitLogArgs>([exec](const Call& c, const GitLogArgs& a) { CallExec ce{*exec, c}; return run_git_log(c, a, ce); }, kGitLogArgs()), 30'000);
 
     sh.add("git_show",
-        "Show a commit with metadata and patch, or read one file exactly as it existed at a revision.",
+        blocks::git_show::kDescription,
         kGitShowArgs().schema(), EffectSet{Effect::ReadFs},
         body<GitShowArgs>([exec](const Call& c, const GitShowArgs& a) { CallExec ce{*exec, c}; return run_git_show(c, a, ce); }, kGitShowArgs(), check_git_show), 60'000);
 
     sh.add("git_blame",
-        "Annotate a file or line range with the commit, author, date, and source line that last changed it.",
+        blocks::git_blame::kDescription,
         kGitBlameArgs().schema(), EffectSet{Effect::ReadFs},
         body<GitBlameArgs>([exec](const Call& c, const GitBlameArgs& a) { CallExec ce{*exec, c}; return run_git_blame(c, a, ce); }, kGitBlameArgs(), check_git_blame), 40'000);
 
     sh.add("git_commit",
-        "Stage files and create a git commit. Specify files to stage, "
-        "or use stage_all to stage everything.",
+        blocks::git_commit::kDescription,
         kGitCommitArgs().schema(), EffectSet{Effect::WriteFs},
         body<GitCommitArgs>([exec](const Call& c, const GitCommitArgs& a) { CallExec ce{*exec, c}; return run_git_commit(c, a, ce); }, kGitCommitArgs(), check_git_commit), 0);
 
     sh.add("git_branch",
-        "List, create, switch, or delete git branches. action=list (default) "
-        "is read-only; create/switch/delete take a `name`.",
+        blocks::git_branch::kDescription,
         kGitBranchArgs().schema(), EffectSet{Effect::WriteFs},
         body<GitBranchArgs>([exec](const Call& c, const GitBranchArgs& a) { CallExec ce{*exec, c}; return run_git_branch(c, a, ce); }, kGitBranchArgs(), check_git_branch), 20'000);
 
     sh.add("git_stash",
-        "Shelve or restore uncommitted work. action=list (default) is "
-        "read-only; push/pop/apply/drop/show manage the stash.",
+        blocks::git_stash::kDescription,
         kGitStashArgs().schema(), EffectSet{Effect::WriteFs},
         body<GitStashArgs>([exec](const Call& c, const GitStashArgs& a) { CallExec ce{*exec, c}; return run_git_stash(c, a, ce); }, kGitStashArgs(), check_git_stash), 50'000);
 
     sh.add("git_rebase",
-        "Reapply commits onto a new base (action=onto upstream=<ref>), or "
-        "drive an in-progress rebase (continue/abort/skip).",
+        blocks::git_rebase::kDescription,
         kGitRebaseArgs().schema(), EffectSet{Effect::WriteFs},
         body<GitRebaseArgs>([exec](const Call& c, const GitRebaseArgs& a) { CallExec ce{*exec, c}; return run_git_rebase(c, a, ce); }, kGitRebaseArgs(), check_git_rebase), 50'000);
 
     sh.add("git_cherry_pick",
-        "Apply the changes from existing commit(s) onto HEAD "
-        "(action=pick commits=[...]), or drive one in progress "
-        "(continue/abort/skip).",
+        blocks::git_cherry_pick::kDescription,
         kGitCherryPickArgs().schema(), EffectSet{Effect::WriteFs},
         body<GitCherryPickArgs>([exec](const Call& c, const GitCherryPickArgs& a) { CallExec ce{*exec, c}; return run_git_cherry_pick(c, a, ce); }, kGitCherryPickArgs(), check_git_cherry_pick),
         50'000);

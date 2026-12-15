@@ -18,6 +18,8 @@
 #include <mcp/tools/util/utf8.hpp>
 #include "call_state.hpp"
 #include "util/child_env.hpp"
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/shell/shell.hpp>
 #include <regex>
 
 #include <chrono>
@@ -764,46 +766,18 @@ ExecResult run_bash(const BashArgs& a, CallExec& exec) {
 const util::ArgSpec<BashArgs>& kBashArgs() {
     static const util::ArgSpec<BashArgs> spec = [] {
         util::ArgSpec<BashArgs> s{
-            util::arg(&BashArgs::display_description, "display_description",
-                      "One-line summary shown in the UI — e.g. 'Run the test suite'. "
-                      "Optional but strongly recommended."),
-            util::arg(&BashArgs::command_in, "command", "The shell command to execute")
-                .shape(json{{"type", "string"}, {"description", "The shell command to execute"}})
+            util::arg(&BashArgs::display_description, text_of(blocks::shell::kArgs, "display_description")),
+            util::arg(&BashArgs::command_in, text_of(blocks::shell::kArgs, "command"))
+                .shape(json{{"type", "string"}, {"description", text_of(blocks::shell::kArgs, "command").text}})
                 .required("command required"),
-            util::arg(&BashArgs::cd, "cd",
-                    "Working directory to run the command in (a real chdir in the "
-                    "child, so relative paths and the command's own $PWD are "
-                    "correct). Must be an existing directory inside the workspace. "
-                    "Use this instead of starting the command with `cd dir &&`. "
-                    "Without it, the command starts in the directory the previous "
-                    "shell call ended in (if inside the workspace); env vars do "
-                    "NOT persist between calls."),
-            util::arg(&BashArgs::on_timeout_in, "on_timeout",
-                    "What happens when the timeout elapses: \"background\" (default) "
-                    "keeps the command running as a process session you can "
-                    "process_poll/process_stop; \"kill\" stops it."),
-            util::arg(&BashArgs::env_in, "env",
-                    "Extra environment variables for THIS command, e.g. "
-                    "{\"CI\":\"1\",\"RUST_LOG\":\"debug\"}. Layered on top of the "
-                    "inherited environment (your values win). The tool already "
-                    "forces a clean non-interactive env (NO_COLOR, PAGER=cat, "
-                    "GIT_TERMINAL_PROMPT=0, TERM=dumb, …) so output is quiet and "
-                    "nothing blocks on a prompt — only set this to add/override.")
+            util::arg(&BashArgs::cd, text_of(blocks::shell::kArgs, "cd")),
+            util::arg(&BashArgs::on_timeout_in, text_of(blocks::shell::kArgs, "on_timeout")),
+            util::arg(&BashArgs::env_in, text_of(blocks::shell::kArgs, "env"))
                 .shape(json{{"type","object"}, {"additionalProperties", {{"type","string"}}}}),
-            util::arg(&BashArgs::timeout_in, "timeout", "Timeout in seconds (max 600). Applies to silence and to total time; on expiry the command keeps running in the background (see on_timeout). If omitted, 60s."),
-            util::arg(&BashArgs::timeout_ms_in, "timeout_ms",
-                    "Alternative timeout in milliseconds (rounded up to seconds)."),
-            util::arg(&BashArgs::head_lines, "head_lines",
-                    "Return only the FIRST N lines of output to you. Use this "
-                    "instead of piping to `head`: the pipe throws the rest away "
-                    "before the terminal card sees it, so the user loses output "
-                    "they were watching — this bounds only what reaches you, "
-                    "and the card still shows everything.").range(0, 2000),
-            util::arg(&BashArgs::tail_lines, "tail_lines",
-                    "Return only the LAST N lines of output to you (the usual "
-                    "choice for build/test logs, where the failure is at the "
-                    "end). Use this instead of piping to `tail`. Combine with "
-                    "head_lines to get both ends with the middle elided.").range(0, 2000),
+            util::arg(&BashArgs::timeout_in, text_of(blocks::shell::kArgs, "timeout")),
+            util::arg(&BashArgs::timeout_ms_in, text_of(blocks::shell::kArgs, "timeout_ms")),
+            util::arg(&BashArgs::head_lines, text_of(blocks::shell::kArgs, "head_lines")).range(0, 2000),
+            util::arg(&BashArgs::tail_lines, text_of(blocks::shell::kArgs, "tail_lines")).range(0, 2000),
         };
         return s;}();
     return spec;
@@ -814,20 +788,7 @@ const util::ArgSpec<BashArgs>& kBashArgs() {
 void register_shell_tools(Shells& sh, const std::shared_ptr<Exec>& exec) {
     if (!exec) return;   // no way to run anything → no shell tool
 
-    sh.add("shell",
-#ifdef _WIN32
-        "Executes a shell command and returns its combined output. "
-        "Output is truncated at 30k chars. "
-        "This runs under cmd.exe on Windows — use native equivalents like "
-        "`dir`, `where`, `systeminfo`, `type`, `findstr`, or `powershell -c`. "
-        "POSIX-only commands (`uname`, `cat /etc/os-release`, `sw_vers`, `ls`, "
-        "`grep`, `sed`, `awk`, heredocs) will fail.",
-#else
-        "Executes a shell command and returns its combined output. The "
-        "command runs under the operating-system shell (POSIX /bin/sh on "
-        "Linux and macOS), not bash — keep commands portable and avoid "
-        "bashisms. Output is truncated at 30k chars.",
-#endif
+    sh.add("shell", blocks::shell::kDescription,
         kBashArgs().schema(), EffectSet{Effect::Exec},
         body<BashArgs>([exec](const Call& c, const BashArgs& a) {
                 CallExec ce{*exec, c};

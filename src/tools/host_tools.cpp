@@ -10,8 +10,15 @@
 #include "tool_shell.hpp"
 
 #include <mcp/tools/host.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/host_tools/search_code.hpp>
+#include <mcp/tools/blocks/host_tools/search_docs.hpp>
+#include <mcp/tools/blocks/host_tools/skill.hpp>
+#include <mcp/tools/blocks/host_tools/task.hpp>
+#include <mcp/tools/blocks/host_tools/todo.hpp>
 
 #include <algorithm>
+#include <format>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -44,13 +51,13 @@ struct RetrieveArgs {
     std::string display_description;
 };
 
-ArgSpec<RetrieveArgs> retrieve_spec(const char* tool, const char* query_desc, const char* k_desc) {
+ArgSpec<RetrieveArgs> retrieve_spec(const char* tool, blocks::ArgText query, blocks::ArgText k,
+                                    blocks::ArgText display_description) {
     return ArgSpec<RetrieveArgs>{
-        arg(&RetrieveArgs::query, "query", query_desc)
+        arg(&RetrieveArgs::query, query)
             .required(std::string{tool} + ": `query` is required."),
-        arg(&RetrieveArgs::k, "k", k_desc).range(1, 20),
-        arg(&RetrieveArgs::display_description, "display_description",
-            "One-line summary shown in the UI. Optional."),
+        arg(&RetrieveArgs::k, k).range(1, 20),
+        arg(&RetrieveArgs::display_description, display_description),
     };
 }
 }  // namespace
@@ -67,9 +74,8 @@ struct TodoArgs {
 
 void register_todo_tool(Shells& sh, const std::shared_ptr<TodoSink>& sink) {
     auto spec = share(ArgSpec<TodoArgs>{
-        arg(&TodoArgs::display_description, "display_description",
-            "One-line summary shown in the UI. Optional."),
-        arg(&TodoArgs::todos, "todos")
+        arg(&TodoArgs::display_description, text_of(blocks::todo::kArgs, "display_description")),
+        arg(&TodoArgs::todos, text_of(blocks::todo::kArgs, "todos"))
             .shape(Json{{"type", "array"},
                         {"items", {{"type", "object"},
                                    {"properties", {{"content", {{"type", "string"}}},
@@ -80,7 +86,7 @@ void register_todo_tool(Shells& sh, const std::shared_ptr<TodoSink>& sink) {
     });
     sh.add(
         "todo",
-        "Maintain the session todo list. Overwrites with the provided list.",
+        blocks::todo::kDescription,
         spec->schema(),
         EffectSet{},
         spec_body(spec, [sink](const TodoArgs& a) -> mcp::cap::Result {
@@ -124,15 +130,13 @@ struct SkillArgs {
 void register_skill_tool(Shells& sh, const std::shared_ptr<SkillResolver>& res) {
     if (!res) return;
     auto spec = share(ArgSpec<SkillArgs>{
-        arg(&SkillArgs::name, "name", "Exact skill name from the catalog.")
+        arg(&SkillArgs::name, text_of(blocks::skill::kArgs, "name"))
             .required("skill: `name` is required."),
-        arg(&SkillArgs::display_description, "display_description",
-            "One-line summary shown in the UI. Optional."),
+        arg(&SkillArgs::display_description, text_of(blocks::skill::kArgs, "display_description")),
     });
     sh.add(
         "skill",
-        "Load the full instructions for a named skill. Call BEFORE attempting "
-        "a task a skill covers \u2014 the catalog only lists names + summaries.",
+        blocks::skill::kDescription,
         spec->schema(),
         EffectSet{},
         spec_body(spec, [res](const Call& call, const SkillArgs& a) -> mcp::cap::Result {
@@ -148,24 +152,13 @@ void register_skill_tool(Shells& sh, const std::shared_ptr<SkillResolver>& res) 
 // ── search_docs ─────────────────────────────────────────────────────────
 void register_search_docs_tool(Shells& sh, const std::shared_ptr<DocRetriever>& ret) {
     if (!ret) return;
-    auto spec = share(retrieve_spec("search_docs", "Natural-language or keyword query.",
-        "Number of passages to return (default 6, max 20). Raise to 10-15 for "
-        "BROAD/survey questions (\"how does X work end-to-end\", \"what are all "
-        "the Y\") where one facet per passage isn't enough; keep the default "
-        "for pinpoint lookups."));
+    auto spec = share(retrieve_spec("search_docs",
+        text_of(blocks::search_docs::kArgs, "query"),
+        text_of(blocks::search_docs::kArgs, "k"),
+        text_of(blocks::search_docs::kArgs, "display_description")));
     sh.add(
         "search_docs",
-        "Search the user's KNOWLEDGE BASE — their documentation, your installed "
-        "SKILLS, and your LEARNED MEMORY (facts remembered across sessions) — "
-        "and return the most relevant passages, each tagged with its source "
-        "(docs:/skill:/memory:) and path. This is separate from source code.\n"
-        "CALL THIS when the user references project conventions, past decisions, "
-        "domain terms, an in-house tool/DSL, or anything you might have stored "
-        "or been given docs about — even if no docs directory is configured, "
-        "skills and learned memory are always indexed and searchable. A hit on "
-        "a skill:// path means a SKILL covers that topic: activate it with the "
-        "`skill` tool. Cheaper and more precise than guessing from training "
-        "data on anything project-specific.",
+        blocks::search_docs::kDescription,
         spec->schema(),
         EffectSet{Effect::Net},
         spec_body(spec, [ret](const RetrieveArgs& a) -> mcp::cap::Result {
@@ -200,17 +193,12 @@ void register_search_docs_tool(Shells& sh, const std::shared_ptr<DocRetriever>& 
 void register_search_code_tool(Shells& sh, const std::shared_ptr<DocRetriever>& ret) {
     if (!ret) return;
     auto spec = share(retrieve_spec("search_code",
-        "Natural-language description of the code you're looking for.",
-        "Number of code passages to return (default 6, max 20). Raise to 10-15 "
-        "when tracing a feature across MANY files (\"everywhere we handle "
-        "retries\"); keep the default when hunting one function."));
+        text_of(blocks::search_code::kArgs, "query"),
+        text_of(blocks::search_code::kArgs, "k"),
+        text_of(blocks::search_code::kArgs, "display_description")));
     sh.add(
         "search_code",
-        "Semantic search over SOURCE CODE by meaning, not literal text. Use "
-        "when you don't know the identifier: conceptual queries (\"where is "
-        "retry backoff handled\", \"code that validates auth tokens\") "
-        "match relevant functions even with zero shared keywords. For exact "
-        "names/strings, grep is better.",
+        blocks::search_code::kDescription,
         spec->schema(),
         EffectSet{Effect::ReadFs, Effect::Net},
         spec_body(spec, [ret](const RetrieveArgs& a) -> mcp::cap::Result {
@@ -255,39 +243,28 @@ void register_task_tool(Shells& sh, const std::shared_ptr<SubagentRunner>& runne
     // Built-in five + any host-defined types (user-authored agents), listed
     // so they're discoverable in the schema the model sees.
     std::vector<std::string> types{"explorer", "reviewer", "tester", "coder", "general"};
-    std::string type_desc = "Subagent specialisation (default general).";
+    const auto type_arg = text_of(blocks::task::kArgs, "agent_type");
+    std::string type_desc{type_arg.text};
     if (auto extra = runner->extra_agent_types(); !extra.empty()) {
-        type_desc += " User-defined:";
+        std::string names;
         for (auto& t : extra) {
             types.push_back(t);
-            type_desc += " " + t;
+            names += " " + t;
         }
-        type_desc += ".";
+        type_desc += std::format(blocks::task::kAgentTypeUserDefined, names);
     }
     // suggest, not one_of: the runner decides what an unknown type means.
     auto spec = share(ArgSpec<TaskArgs>{
-        arg(&TaskArgs::prompt, "prompt", "Complete, self-contained task description.")
+        arg(&TaskArgs::prompt, text_of(blocks::task::kArgs, "prompt"))
             .required("task: `prompt` is required."),
-        arg(&TaskArgs::agent_type, "agent_type", type_desc).suggest(std::move(types)),
-        arg(&TaskArgs::session_id, "session_id",
-            "Continue the subagent whose report gave this id (it keeps its context): "
-            "send only the follow-up, e.g. what it left unfinished. Omit for a new one."),
-        arg(&TaskArgs::model, "model",
-            "Model for a new subagent, only when the user asks for one. Omit to use "
-            "the configured model for this agent type. Not allowed with session_id."),
-        arg(&TaskArgs::display_description, "display_description",
-            "One-line summary shown in the UI. Optional."),
+        arg(&TaskArgs::agent_type, type_arg, std::move(type_desc)).suggest(std::move(types)),
+        arg(&TaskArgs::session_id, text_of(blocks::task::kArgs, "session_id")),
+        arg(&TaskArgs::model, text_of(blocks::task::kArgs, "model")),
+        arg(&TaskArgs::display_description, text_of(blocks::task::kArgs, "display_description")),
     });
     sh.add(
         "task",
-        "Spawn an autonomous subagent with its own context window. It returns ONE "
-        "report, which starts with its outcome and a session_id. It does not see "
-        "this conversation: put every file path, requirement and constraint in "
-        "`prompt`. Delegate self-contained work that needs several steps (a broad "
-        "search, a review, an implementation slice with its own files); do a one- "
-        "or two-call lookup yourself. Parallel subagents must not edit the same "
-        "files. If a report says `partial`, continue that subagent with its "
-        "session_id and say what remains, instead of starting over.",
+        blocks::task::kDescription,
         spec->schema(),
         EffectSet{Effect::ReadFs, Effect::Net},
         spec_body(spec, [runner](const Call& call, const TaskArgs& a) -> mcp::cap::Result {

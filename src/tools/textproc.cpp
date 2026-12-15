@@ -30,6 +30,11 @@
 #include <mcp/tools/util/glob.hpp>
 #include <mcp/tools/util/arg_reader.hpp>
 #include <mcp/tools/util/utf8.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/textproc/aggregate.hpp>
+#include <mcp/tools/blocks/textproc/extract.hpp>
+#include <mcp/tools/blocks/textproc/read_filter.hpp>
+#include <mcp/tools/blocks/textproc/replace.hpp>
 
 #include <algorithm>
 #include <cstring>
@@ -226,35 +231,21 @@ struct ExtractArgs {
 
 const util::ArgSpec<ExtractArgs>& kExtractArgs() {
     static const util::ArgSpec<ExtractArgs> spec{
-        util::arg(&ExtractArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&ExtractArgs::pattern, "pattern",
-                  "Regex (ECMAScript) or literal selecting each match. With a regex, `group` picks which capture to emit.").required(),
-        util::arg(&ExtractArgs::root, "path",
-                  "Directory to scan (default: cwd)."),
-        util::arg(&ExtractArgs::file_glob, "glob",
-                  "Filter files, e.g. *.ts or src/**/*.go."),
-        util::arg(&ExtractArgs::case_sensitive, "case_sensitive",
-                  "Case-sensitive match (default: false)."),
-        util::arg(&ExtractArgs::group, "group",
-                  "Capture group to emit per match (0 = whole match, 1 = first group). Mutually exclusive with `column`."),
-        util::arg(&ExtractArgs::delimiter, "delimiter",
-                  "Field mode (awk): split each matching line by this delimiter (\"\" = whitespace runs) and emit field `column`."),
-        util::arg(&ExtractArgs::column, "column",
-                  "1-based field to emit in delimiter/awk mode. Overrides `group`."),
-        util::arg(&ExtractArgs::unique, "unique",
-                  "Dedup values (first-seen order)."),
-        util::arg(&ExtractArgs::count, "count",
-                  "Emit `value → occurrences` sorted desc (like sort|uniq -c)."),
-        util::arg(&ExtractArgs::sort, "sort",
-                  "Sort values lexically."),
-        util::arg(&ExtractArgs::with_location, "with_location",
-                  "Prefix each value with file:line (same as response_format=detailed)."),
-        util::arg(&ExtractArgs::response_format, "response_format",
-                  "concise (default) = values only; detailed = each value tagged with file:line. Ask for concise unless you need provenance — it's cheaper.")
+        util::arg(&ExtractArgs::display_description, text_of(blocks::extract::kArgs, "display_description")),
+        util::arg(&ExtractArgs::pattern, text_of(blocks::extract::kArgs, "pattern")).required(),
+        util::arg(&ExtractArgs::root, text_of(blocks::extract::kArgs, "path")),
+        util::arg(&ExtractArgs::file_glob, text_of(blocks::extract::kArgs, "glob")),
+        util::arg(&ExtractArgs::case_sensitive, text_of(blocks::extract::kArgs, "case_sensitive")),
+        util::arg(&ExtractArgs::group, text_of(blocks::extract::kArgs, "group")),
+        util::arg(&ExtractArgs::delimiter, text_of(blocks::extract::kArgs, "delimiter")),
+        util::arg(&ExtractArgs::column, text_of(blocks::extract::kArgs, "column")),
+        util::arg(&ExtractArgs::unique, text_of(blocks::extract::kArgs, "unique")),
+        util::arg(&ExtractArgs::count, text_of(blocks::extract::kArgs, "count")),
+        util::arg(&ExtractArgs::sort, text_of(blocks::extract::kArgs, "sort")),
+        util::arg(&ExtractArgs::with_location, text_of(blocks::extract::kArgs, "with_location")),
+        util::arg(&ExtractArgs::response_format, text_of(blocks::extract::kArgs, "response_format"))
             .suggest({"concise", "detailed"}),
-        util::arg(&ExtractArgs::limit, "limit",
-                  "Max rows emitted (default 500).").range(1, 5000),
+        util::arg(&ExtractArgs::limit, text_of(blocks::extract::kArgs, "limit")).range(1, 5000),
     };
     return spec;
 }
@@ -511,26 +502,17 @@ struct AggregateArgs {
 
 const util::ArgSpec<AggregateArgs>& kAggregateArgs() {
     static const util::ArgSpec<AggregateArgs> spec{
-        util::arg(&AggregateArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&AggregateArgs::pattern, "pattern",
-                  "Regex or literal whose matches are grouped and reduced.").required(),
-        util::arg(&AggregateArgs::root, "path",
-                  "Directory to scan (default: cwd)."),
-        util::arg(&AggregateArgs::file_glob, "glob",
-                  "Filter files, e.g. *.py."),
-        util::arg(&AggregateArgs::case_sensitive, "case_sensitive"),
-        util::arg(&AggregateArgs::word, "word",
-                  "Whole-word match."),
-        util::arg(&AggregateArgs::by, "by",
-                  "Group key: `file` (which files touch X, and how often), `match` (the whole matched text), or `capture` (a regex group — set `group`).")
+        util::arg(&AggregateArgs::display_description, text_of(blocks::aggregate::kArgs, "display_description")),
+        util::arg(&AggregateArgs::pattern, text_of(blocks::aggregate::kArgs, "pattern")).required(),
+        util::arg(&AggregateArgs::root, text_of(blocks::aggregate::kArgs, "path")),
+        util::arg(&AggregateArgs::file_glob, text_of(blocks::aggregate::kArgs, "glob")),
+        util::arg(&AggregateArgs::case_sensitive, text_of(blocks::aggregate::kArgs, "case_sensitive")),
+        util::arg(&AggregateArgs::word, text_of(blocks::aggregate::kArgs, "word")),
+        util::arg(&AggregateArgs::by, text_of(blocks::aggregate::kArgs, "by"))
             .one_of({"file", "match", "capture"}),
-        util::arg(&AggregateArgs::group, "group",
-                  "Capture group for by=capture (default 1)."),
-        util::arg(&AggregateArgs::op, "op",
-                  "Reduce: `count` per group, `list` (count + up to 5 sample lines), or `sum` (parse each matched text as a number and total it).").one_of({"count", "list", "sum"}),
-        util::arg(&AggregateArgs::limit, "limit",
-                  "Max groups shown (default 100).").range(1, 2000),
+        util::arg(&AggregateArgs::group, text_of(blocks::aggregate::kArgs, "group")),
+        util::arg(&AggregateArgs::op, text_of(blocks::aggregate::kArgs, "op")).one_of({"count", "list", "sum"}),
+        util::arg(&AggregateArgs::limit, text_of(blocks::aggregate::kArgs, "limit")).range(1, 2000),
     };
     return spec;
 }
@@ -687,25 +669,16 @@ struct ReplaceArgs {
 
 const util::ArgSpec<ReplaceArgs>& kReplaceArgs() {
     static const util::ArgSpec<ReplaceArgs> spec{
-        util::arg(&ReplaceArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&ReplaceArgs::find, "find",
-                  "Literal text (default) or regex (regex:true) to find in every file.").required(),
-        util::arg(&ReplaceArgs::replacement, "replacement",
-                  "Replacement. In regex mode, $1-$9/$& insert capture groups.")
+        util::arg(&ReplaceArgs::display_description, text_of(blocks::replace::kArgs, "display_description")),
+        util::arg(&ReplaceArgs::find, text_of(blocks::replace::kArgs, "find")).required(),
+        util::arg(&ReplaceArgs::replacement, text_of(blocks::replace::kArgs, "replacement"))
             .required_present("`replacement` is required"),
-        util::arg(&ReplaceArgs::root, "path",
-                  "Directory to scan (default: cwd)."),
-        util::arg(&ReplaceArgs::file_glob, "glob",
-                  "Filter files — STRONGLY recommended to bound the blast radius, e.g. src/**/*.ts."),
-        util::arg(&ReplaceArgs::regex, "regex",
-                  "Treat `find` as an ECMAScript regex (default: literal)."),
-        util::arg(&ReplaceArgs::case_sensitive, "case_sensitive",
-                  "Default true. In regex mode false adds the icase flag."),
-        util::arg(&ReplaceArgs::apply, "apply",
-                  "false (default) = DRY RUN preview; true = write the files."),
-        util::arg(&ReplaceArgs::max_preview, "max_preview",
-                  "Max per-file diff lines shown in the preview (default 40).").range(1, 200),
+        util::arg(&ReplaceArgs::root, text_of(blocks::replace::kArgs, "path")),
+        util::arg(&ReplaceArgs::file_glob, text_of(blocks::replace::kArgs, "glob")),
+        util::arg(&ReplaceArgs::regex, text_of(blocks::replace::kArgs, "regex")),
+        util::arg(&ReplaceArgs::case_sensitive, text_of(blocks::replace::kArgs, "case_sensitive")),
+        util::arg(&ReplaceArgs::apply, text_of(blocks::replace::kArgs, "apply")),
+        util::arg(&ReplaceArgs::max_preview, text_of(blocks::replace::kArgs, "max_preview")).range(1, 200),
     };
     return spec;
 }
@@ -861,21 +834,14 @@ struct ReadFilterArgs {
 
 const util::ArgSpec<ReadFilterArgs>& kReadFilterArgs() {
     static const util::ArgSpec<ReadFilterArgs> spec{
-        util::arg(&ReadFilterArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&ReadFilterArgs::path, "path",
-                  "File to read.").required(),
-        util::arg(&ReadFilterArgs::pattern, "pattern",
-                  "Regex or literal — only lines matching this (plus context) are emitted; the rest collapse to `⋯ N lines ⋯`.").required(),
-        util::arg(&ReadFilterArgs::case_sensitive, "case_sensitive"),
-        util::arg(&ReadFilterArgs::word, "word",
-                  "Whole-word match."),
-        util::arg(&ReadFilterArgs::invert, "invert",
-                  "Keep NON-matching lines instead (grep -v)."),
-        util::arg(&ReadFilterArgs::context, "context",
-                  "Lines of context around each kept line (default 2, max 20).").range(0, 20),
-        util::arg(&ReadFilterArgs::max_lines, "max_lines",
-                  "Cap on emitted lines (default 800).").range(1, 5000),
+        util::arg(&ReadFilterArgs::display_description, text_of(blocks::read_filter::kArgs, "display_description")),
+        util::arg(&ReadFilterArgs::path, text_of(blocks::read_filter::kArgs, "path")).required(),
+        util::arg(&ReadFilterArgs::pattern, text_of(blocks::read_filter::kArgs, "pattern")).required(),
+        util::arg(&ReadFilterArgs::case_sensitive, text_of(blocks::read_filter::kArgs, "case_sensitive")),
+        util::arg(&ReadFilterArgs::word, text_of(blocks::read_filter::kArgs, "word")),
+        util::arg(&ReadFilterArgs::invert, text_of(blocks::read_filter::kArgs, "invert")),
+        util::arg(&ReadFilterArgs::context, text_of(blocks::read_filter::kArgs, "context")).range(0, 20),
+        util::arg(&ReadFilterArgs::max_lines, text_of(blocks::read_filter::kArgs, "max_lines")).range(1, 5000),
     };
     return spec;
 }
@@ -992,50 +958,22 @@ ExecResult run_read_filter(const Call& call, const ReadFilterArgs& a) {
 
 void register_textproc_tools(Shells& sh) {
     sh.add("extract",
-        "RULES: `pattern` is an ECMAScript regex — escape regex metachars in a "
-        "literal; put the part you want to pull in a group and pass its number "
-        "as `group` (1 = first group), OR use `delimiter`+`column` for awk-style "
-        "field slicing (not both). — Project every match of a pattern to a "
-        "VALUE and return the set (the `rg -o -r` / awk `$N` niche): every "
-        "import target, route path, TODO owner. `unique` dedups, `count` gives "
-        "value\xe2\x86\x92" "frequency (sort|uniq -c), `sort` orders them, "
-        "response_format=detailed tags each with file:line. One call replaces "
-        "grep\xe2\x86\x92read\xe2\x86\x92hand-aggregate.",
+        blocks::extract::kDescription,
         kExtractArgs().schema(), EffectSet{Effect::ReadFs},
         body<ExtractArgs>(run_extract, kExtractArgs(), check_extract), 25'000);
 
     sh.add("aggregate",
-        "USE WHEN the question is \"how many X per Y\" or \"which Y has the most "
-        "X\" — count/group/sum a pattern's matches in ONE pass instead of grep "
-        "then tallying by hand. The `sort | uniq -c` / GROUP BY for a codebase. "
-        "`by:capture` groups on a regex group (e.g. TODO owner, count per "
-        "author); `by:file` answers which files touch X and how often (heat map "
-        "a refactor); `by:match` tallies the distinct matched strings. `op` is "
-        "count (default), list (count + sample lines), or sum (total the matched "
-        "numbers). Sorted by magnitude — dominant group first. Reach for this "
-        "over grep whenever you'd otherwise count matches yourself.",
+        blocks::aggregate::kDescription,
         kAggregateArgs().schema(), EffectSet{Effect::ReadFs},
         body<AggregateArgs>(run_aggregate, kAggregateArgs(), check_aggregate), 25'000);
 
     sh.add("replace",
-        "RULES: DRY-RUN by default — returns a per-file before/after preview + "
-        "total hit count WITHOUT touching disk; re-run with apply:true to write. "
-        "ALWAYS pass a `glob` to bound the blast radius. `find` is literal unless "
-        "regex:true (then $1-$9/$& in `replacement` insert capture groups). — "
-        "Literal or regex find-and-replace across every file under the glob: the "
-        "plain-text sibling of rewrite_structural, for renames / string swaps "
-        "that aren't an AST shape. For code-shape changes (call sites, control "
-        "flow) prefer rewrite_structural; for a single file prefer edit.",
+        blocks::replace::kDescription,
         kReplaceArgs().schema(), EffectSet{Effect::ReadFs, Effect::WriteFs},
         body<ReplaceArgs>(run_replace, kReplaceArgs(), check_replace), 25'000);
 
     sh.add("read_filter",
-        "Read a file but keep ONLY the lines matching a pattern (plus context), "
-        "collapsing every gap to `\xe2\x8b\xaf N lines \xe2\x8b\xaf`. A condensed "
-        "read for a big file when you care about one concern: pull every error "
-        "path, every `TODO`, every route registration out of a 3k-line file at a "
-        "fraction of the context cost of reading it whole. `invert:true` keeps "
-        "non-matching lines (grep -v); `context` sets the \xc2\xb1N window.",
+        blocks::read_filter::kDescription,
         kReadFilterArgs().schema(), EffectSet{Effect::ReadFs},
         body<ReadFilterArgs>(run_read_filter, kReadFilterArgs()), 25'000);
 }

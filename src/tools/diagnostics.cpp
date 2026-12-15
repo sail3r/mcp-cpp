@@ -13,6 +13,9 @@
 #include <mcp/tools/util/fs_helpers.hpp>
 #include <mcp/tools/util/utf8.hpp>
 #include <mcp/tools/util/error.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/diagnostics/diagnostics.hpp>
+#include <mcp/tools/blocks/diagnostics/test.hpp>
 
 #include <algorithm>
 #include <expected>
@@ -68,10 +71,8 @@ enum class BuildSystem { None, CMake, Cargo, Go, Node, Make };
 
 const util::ArgSpec<DiagnosticsArgs>& kDiagnosticsArgs() {
     static const util::ArgSpec<DiagnosticsArgs> spec{
-        util::arg(&DiagnosticsArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&DiagnosticsArgs::command, "command",
-                  "Custom build command. If omitted, auto-detects."),
+        util::arg(&DiagnosticsArgs::display_description, text_of(blocks::diagnostics::kArgs, "display_description")),
+        util::arg(&DiagnosticsArgs::command, text_of(blocks::diagnostics::kArgs, "command")),
     };
     return spec;
 }
@@ -190,12 +191,11 @@ struct TestArgs {
 
 const util::ArgSpec<TestArgs>& kTestArgs() {
     static const util::ArgSpec<TestArgs> spec{
-        util::arg(&TestArgs::command, "command", "Custom test command; otherwise auto-detect."),
-        util::arg(&TestArgs::filter, "filter",
-                  "CTest regex, Cargo test name, Go -run regex, or npm test filter."),
-        util::arg(&TestArgs::target, "target", "Alias for filter."),
-        util::arg(&TestArgs::timeout_seconds, "timeout_seconds", "").range(1, 1800),
-        util::arg(&TestArgs::repeat, "repeat", "").range(1, 100),
+        util::arg(&TestArgs::command, text_of(blocks::test::kArgs, "command")),
+        util::arg(&TestArgs::filter, text_of(blocks::test::kArgs, "filter")),
+        util::arg(&TestArgs::target, text_of(blocks::test::kArgs, "target")),
+        util::arg(&TestArgs::timeout_seconds, text_of(blocks::test::kArgs, "timeout_seconds")).range(1, 1800),
+        util::arg(&TestArgs::repeat, text_of(blocks::test::kArgs, "repeat")).range(1, 100),
     };
     return spec;
 }
@@ -338,8 +338,7 @@ void register_diagnostics_tool(Shells& sh, const std::shared_ptr<Exec>& exec) {
     if (!exec) return;
 
     sh.add("diagnostics",
-        "Run the project's build or lint command and return errors/warnings. "
-        "Auto-detects build system (CMake, cargo, go, npm, make).",
+        blocks::diagnostics::kDescription,
         kDiagnosticsArgs().schema(), EffectSet{Effect::Exec},
         body<DiagnosticsArgs>([exec](const Call& c, const DiagnosticsArgs& a) { CallExec ce{*exec, c}; return run_diagnostics(c, a, ce); }, kDiagnosticsArgs()), 30'000);
 }
@@ -348,8 +347,7 @@ void register_test_tool(Shells& sh, const std::shared_ptr<Exec>& exec) {
     if (!exec) return;
 
     sh.add("test",
-        "Run focused project tests with structured pass/fail status, live output, filtering, repetition, and timeout. "
-        "Auto-detects CTest, Cargo, Go, npm, or Make; pass command for custom runners.",
+        blocks::test::kDescription,
         kTestArgs().schema(), EffectSet{Effect::Exec},
         body<TestArgs>([exec](const Call& c, const TestArgs& a) { CallExec ce{*exec, c}; return run_tests(c, a, ce); }, kTestArgs(), check_test), 40'000);
 }

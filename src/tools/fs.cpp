@@ -12,6 +12,13 @@
 #include <mcp/tools/util/fs_helpers.hpp>
 #include <mcp/tools/util/utf8.hpp>
 #include <mcp/tools/util/error.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/fs/list_dir.hpp>
+#include <mcp/tools/blocks/fs/move.hpp>
+#include <mcp/tools/blocks/fs/outline.hpp>
+#include <mcp/tools/blocks/fs/read.hpp>
+#include <mcp/tools/blocks/fs/remove.hpp>
+#include <mcp/tools/blocks/fs/write.hpp>
 
 #include <algorithm>
 #include <cstdio>
@@ -326,13 +333,12 @@ std::expected<ReadArgs, ToolError> check_read_args(ReadArgs a, const util::Bound
 const util::ArgSpec<ReadArgs>& kReadArgs() {
     static const util::ArgSpec<ReadArgs> spec = [] {
         util::ArgSpec<ReadArgs> s{
-            util::arg(&ReadArgs::display_description, "display_description",
-                      "One-line summary shown in the UI. Optional."),
-            util::arg(&ReadArgs::raw_path, "path", "Absolute or relative path").advertise_required(),
-            util::arg(&ReadArgs::symbol, "symbol", "Read ONLY this symbol's definition + body (function/class/etc.), resolved to its enclosing block — no line numbers or `sed` needed. e.g. symbol=\"parse_args\"."),
-            util::arg(&ReadArgs::offset_in, "offset", "Start line (1-based). NEGATIVE = tail: offset:-50 returns the LAST 50 lines (like tail -n 50) — ideal for logs and build output, no need to know the file length."),
-            util::arg(&ReadArgs::limit_in, "limit", "Max lines"),
-            util::arg(&ReadArgs::end_line, "end_line", "Inclusive last line (Zed-style)"),
+            util::arg(&ReadArgs::display_description, text_of(blocks::read::kArgs, "display_description")),
+            util::arg(&ReadArgs::raw_path, text_of(blocks::read::kArgs, "path")).advertise_required(),
+            util::arg(&ReadArgs::symbol, text_of(blocks::read::kArgs, "symbol")),
+            util::arg(&ReadArgs::offset_in, text_of(blocks::read::kArgs, "offset")),
+            util::arg(&ReadArgs::limit_in, text_of(blocks::read::kArgs, "limit")),
+            util::arg(&ReadArgs::end_line, text_of(blocks::read::kArgs, "end_line")),
         };
         s.tidy(&tidy_read_args).raw(&ReadArgs::raw);
         return s;}();
@@ -905,13 +911,11 @@ std::expected<WriteArgs, ToolError> check_write_args(WriteArgs a, const util::Bo
 const util::ArgSpec<WriteArgs>& kWriteArgs() {
     static const util::ArgSpec<WriteArgs> spec = [] {
         util::ArgSpec<WriteArgs> s{
-            util::arg(&WriteArgs::display_description, "display_description",
-                      "One-line summary shown in the UI. Optional."),
-            util::arg(&WriteArgs::raw_path, "file_path",
-                      "The absolute path to the file to write (must be absolute, not relative).")
+            util::arg(&WriteArgs::display_description, text_of(blocks::write::kArgs, "display_description")),
+            util::arg(&WriteArgs::raw_path, text_of(blocks::write::kArgs, "file_path"))
                 .required("path required (received keys: {keys})"),
             // check_write_args rescues a body sent under another key.
-            util::arg(&WriteArgs::content, "content", "The content to write to the file.")
+            util::arg(&WriteArgs::content, text_of(blocks::write::kArgs, "content"))
                 .advertise_required(),
         };
         s.raw(&WriteArgs::raw);
@@ -1040,11 +1044,10 @@ struct ListDirArgs {
 
 const util::ArgSpec<ListDirArgs>& kListDirArgs() {
     static const util::ArgSpec<ListDirArgs> spec{
-        util::arg(&ListDirArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&ListDirArgs::root, "path", "Directory to list (default: cwd)"),
-        util::arg(&ListDirArgs::recursive, "recursive", "List recursively"),
-        util::arg(&ListDirArgs::max_depth, "max_depth", "Max depth for recursive listing").range(1, 16),
+        util::arg(&ListDirArgs::display_description, text_of(blocks::list_dir::kArgs, "display_description")),
+        util::arg(&ListDirArgs::root, text_of(blocks::list_dir::kArgs, "path")),
+        util::arg(&ListDirArgs::recursive, text_of(blocks::list_dir::kArgs, "recursive")),
+        util::arg(&ListDirArgs::max_depth, text_of(blocks::list_dir::kArgs, "max_depth")).range(1, 16),
     };
     return spec;
 }
@@ -1131,10 +1134,9 @@ struct MoveArgs { std::string raw_source; std::string raw_destination; bool over
 
 const util::ArgSpec<MoveArgs>& kMoveArgs() {
     static const util::ArgSpec<MoveArgs> spec{
-        util::arg(&MoveArgs::raw_source, "source", "Workspace-relative or absolute source path.").required(),
-        util::arg(&MoveArgs::raw_destination, "destination",
-                  "Workspace-relative or absolute destination path.").required(),
-        util::arg(&MoveArgs::overwrite, "overwrite", "Replace an existing destination."),
+        util::arg(&MoveArgs::raw_source, text_of(blocks::move::kArgs, "source")).required(),
+        util::arg(&MoveArgs::raw_destination, text_of(blocks::move::kArgs, "destination")).required(),
+        util::arg(&MoveArgs::overwrite, text_of(blocks::move::kArgs, "overwrite")),
     };
     return spec;
 }
@@ -1221,8 +1223,8 @@ struct RemoveArgs { std::string raw; bool recursive = false; fs::path path; };
 
 const util::ArgSpec<RemoveArgs>& kRemoveArgs() {
     static const util::ArgSpec<RemoveArgs> spec{
-        util::arg(&RemoveArgs::raw, "path", "Workspace path to remove.").required(),
-        util::arg(&RemoveArgs::recursive, "recursive", "Required for non-empty directories."),
+        util::arg(&RemoveArgs::raw, text_of(blocks::remove::kArgs, "path")).required(),
+        util::arg(&RemoveArgs::recursive, text_of(blocks::remove::kArgs, "recursive")),
     };
     return spec;
 }
@@ -1335,10 +1337,9 @@ std::expected<OutlineArgs, ToolError> check_outline_args(OutlineArgs a, const ut
 const util::ArgSpec<OutlineArgs>& kOutlineArgs() {
     static const util::ArgSpec<OutlineArgs> spec = [] {
         util::ArgSpec<OutlineArgs> s{
-            util::arg(&OutlineArgs::raw_path, "path", "File to outline.").required("`path` is required"),
-            util::arg(&OutlineArgs::display_description, "display_description",
-                      "One-line summary shown in the UI. Optional."),
-            util::arg(&OutlineArgs::max_entries, "max_entries", "Max symbols shown (default 400).")
+            util::arg(&OutlineArgs::raw_path, text_of(blocks::outline::kArgs, "path")).required("`path` is required"),
+            util::arg(&OutlineArgs::display_description, text_of(blocks::outline::kArgs, "display_description")),
+            util::arg(&OutlineArgs::max_entries, text_of(blocks::outline::kArgs, "max_entries"))
                 .range(1, 2000),
         };
         return s;}();
@@ -1347,67 +1348,32 @@ const util::ArgSpec<OutlineArgs>& kOutlineArgs() {
 
 void register_fs_tools(Shells& sh) {
     sh.add("read",
-        "Read a file from the filesystem. A plain read (no line range) "
-        "returns up to 2000 lines from the top; but when you pass a START "
-        "position (offset / start_line) WITHOUT an end, it returns a "
-        "FOCUSED ~250-line window (not the whole rest of the file) and the "
-        "footer tells you how many lines remain + the exact offset to page "
-        "\xe2\x80\x94 so paging stays cheap. For files over 32 KiB, "
-        "reading without an explicit line range returns a SYMBOL "
-        "OUTLINE (function / class / heading names with line "
-        "numbers) \xe2\x80\x94 or, if the file has no code "
-        "structure, its first 1 KiB \xe2\x80\x94 instead of the "
-        "full content; use start_line + end_line (or offset + "
-        "limit) on a follow-up read to fetch the specific section "
-        "you want. Best of all, pass `symbol` to read exactly one "
-        "function/class/type's definition and body (resolved to its "
-        "enclosing block) with no line arithmetic — use that instead "
-        "of computing ranges or shelling out to sed/head/tail. Include "
-        "a brief `display_description` so the user sees why you're reading."
-        " Each output line starts with its line number right-aligned in 6 "
-        "columns and a tab (like `cat -n`); that prefix is not file content, "
-        "so never copy it into an edit's old_text or new_text.",
+        blocks::read::kDescription,
         kReadArgs().schema(), EffectSet{Effect::ReadFs},
         body<ReadArgs>(run_read, kReadArgs(), check_read_args), 80'000);
 
     sh.add("write",
-        "Writes a file to the local filesystem.\n\n"
-        "Usage:\n"
-        "- This tool will overwrite the existing file if there is one at the "
-        "provided path.\n"
-        "- If this is an existing file, you MUST use the Read tool first to "
-        "read the file's contents.\n"
-        "- Prefer the Edit tool for modifying existing files — it only sends "
-        "the diff. Only use this tool to create new files or for complete "
-        "rewrites.",
+        blocks::write::kDescription,
         kWriteArgs().schema(), EffectSet{Effect::WriteFs},
         body<WriteArgs>(run_write, kWriteArgs(), check_write_args), 40'000);
 
     sh.add("list_dir",
-        "List the contents of a directory. Shows file type, size, and name.",
+        blocks::list_dir::kDescription,
         kListDirArgs().schema(), EffectSet{Effect::ReadFs},
         body<ListDirArgs>(run_list_dir, kListDirArgs()), 25'000);
 
     sh.add("outline",
-        "Show a file's SHAPE \xe2\x80\x94 a nested tree of its definitions "
-        "(functions / classes / structs / headings) with line numbers, and "
-        "NO bodies. The cheap \"what's in this file\" probe before reading: "
-        "one call maps a 2000-line source at a fraction of the context cost, "
-        "then jump to a symbol with read(symbol=) or read(offset=). Unlike "
-        "read's size-triggered outline, this works at any size and nests "
-        "methods under their class by indent depth.",
+        blocks::outline::kDescription,
         kOutlineArgs().schema(), EffectSet{Effect::ReadFs},
         body<OutlineArgs>(run_outline, kOutlineArgs(), check_outline_args), 25'000);
 
     sh.add("move",
-        "Move or rename a file or directory within the workspace without invoking a shell. "
-        "The destination is never overwritten unless overwrite:true is explicit.",
+        blocks::move::kDescription,
         kMoveArgs().schema(), EffectSet{Effect::ReadFs, Effect::WriteFs},
         body<MoveArgs>(run_move, kMoveArgs(), check_move_args), 4'000);
 
     sh.add("remove",
-        "Remove a file or directory within the workspace without invoking a shell. "
-        "Non-empty directories require recursive:true; the workspace root is always refused.",
+        blocks::remove::kDescription,
         kRemoveArgs().schema(), EffectSet{Effect::ReadFs, Effect::WriteFs},
         body<RemoveArgs>(run_remove, kRemoveArgs(), check_remove_args), 4'000);
 

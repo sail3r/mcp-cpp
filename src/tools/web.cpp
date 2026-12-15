@@ -24,6 +24,9 @@
 #include <mcp/tools/web_search.hpp>
 
 #include "web_search_services.hpp"
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/web/web_fetch.hpp>
+#include <mcp/tools/blocks/web/web_search.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -105,21 +108,14 @@ struct WebFetchArgs {
 
 const util::ArgSpec<WebFetchArgs>& kWebFetchArgs() {
     static const util::ArgSpec<WebFetchArgs> spec{
-        util::arg(&WebFetchArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&WebFetchArgs::url, "url", "The URL to fetch (https only)").required(),
-        util::arg(&WebFetchArgs::method, "method", "HTTP method (default: GET)"),
-        util::arg(&WebFetchArgs::raw_headers, "headers", "Additional headers as key-value pairs")
+        util::arg(&WebFetchArgs::display_description, text_of(blocks::web_fetch::kArgs, "display_description")),
+        util::arg(&WebFetchArgs::url, text_of(blocks::web_fetch::kArgs, "url")).required(),
+        util::arg(&WebFetchArgs::method, text_of(blocks::web_fetch::kArgs, "method")),
+        util::arg(&WebFetchArgs::raw_headers, text_of(blocks::web_fetch::kArgs, "headers"))
             .shape(json{{"type", "object"}}),
-        util::arg(&WebFetchArgs::render, "render",
-                  "\"none\" (default) or \"jina\": render a JavaScript-only page through "
-                  "r.jina.ai. Sends the URL to that third party, so it is never automatic "
-                  "and is refused for URLs carrying credentials/tokens."),
-        util::arg(&WebFetchArgs::max_chars, "max_chars",
-                  "Max characters of extracted text to return (default 64000).").range(500, 200'000),
-        util::arg(&WebFetchArgs::start_char, "start_char",
-                  "Start offset into the extracted text, to page through a long document "
-                  "(the footer says where the next page starts).").range(0, 50'000'000),
+        util::arg(&WebFetchArgs::render, text_of(blocks::web_fetch::kArgs, "render")),
+        util::arg(&WebFetchArgs::max_chars, text_of(blocks::web_fetch::kArgs, "max_chars")).range(500, 200'000),
+        util::arg(&WebFetchArgs::start_char, text_of(blocks::web_fetch::kArgs, "start_char")).range(0, 50'000'000),
     };
     return spec;
 }
@@ -1266,15 +1262,11 @@ struct WebSearchArgs {
 
 const util::ArgSpec<WebSearchArgs>& kWebSearchArgs() {
     static const util::ArgSpec<WebSearchArgs> spec{
-        util::arg(&WebSearchArgs::display_description, "display_description",
-                  "One-line summary shown in the UI. Optional."),
-        util::arg(&WebSearchArgs::query, "query", "Search query").required(),
-        util::arg(&WebSearchArgs::count, "count", "Max results (default: 10)"),
-        util::arg(&WebSearchArgs::allowed_domains, "allowed_domains",
-                  "Only return results from these domains (subdomains included), e.g. "
-                  "[\"docs.python.org\", \"github.com\"]."),
-        util::arg(&WebSearchArgs::blocked_domains, "blocked_domains",
-                  "Never return results from these domains (subdomains included)."),
+        util::arg(&WebSearchArgs::display_description, text_of(blocks::web_search::kArgs, "display_description")),
+        util::arg(&WebSearchArgs::query, text_of(blocks::web_search::kArgs, "query")).required(),
+        util::arg(&WebSearchArgs::count, text_of(blocks::web_search::kArgs, "count")),
+        util::arg(&WebSearchArgs::allowed_domains, text_of(blocks::web_search::kArgs, "allowed_domains")),
+        util::arg(&WebSearchArgs::blocked_domains, text_of(blocks::web_search::kArgs, "blocked_domains")),
     };
     return spec;
 }
@@ -1699,29 +1691,14 @@ void register_web_tools(Shells& sh, const std::shared_ptr<HttpClient>& http, boo
     if (!http) return;   // no transport → no web tools
 
     sh.add("web_fetch",
-        "Fetch a URL (HTTPS, follows redirects; every hop is SSRF-checked and "
-        "credentials are dropped on a cross-origin redirect). For HTML pages, "
-        "returns extracted text with links preserved as [text](url) — not raw "
-        "HTML; legacy charsets are decoded to UTF-8. Returns up to `max_chars` "
-        "(default 64000) of text; long pages say where the next page starts "
-        "(`start_char`). Supports #fragment to clip the output to that section. "
-        "Repeat fetches in this session are served from a cache (noted in the "
-        "header). Pages that need JavaScript are flagged; `render: \"jina\"` "
-        "renders them via r.jina.ai, a third party, so it is opt-in only.",
+        blocks::web_fetch::kDescription,
         kWebFetchArgs().schema(), EffectSet{Effect::Net},
         body<WebFetchArgs>([http, jina](const Call& c, const WebFetchArgs& a) {
             return run_web_fetch(c, *http, a, jina);
         }, kWebFetchArgs(), check_web_fetch), 20'000);
 
     sh.add("web_search",
-        "Search the web. Tries the configured search services in order until one "
-        "returns results. Output is `[via ENGINE]` followed by numbered "
-        "title / URL / snippet for each hit. Use web_fetch on a result URL "
-        "to read the page. Standard search operators work in the query: "
-        "`site:docs.python.org`, `\"exact phrase\"`, `-exclude`; or pass "
-        "allowed_domains / blocked_domains to filter results. Duplicate "
-        "URLs (AMP / mobile / archive mirrors) are auto-deduped. Cite the URL "
-        "of any result you use.",
+        blocks::web_search::kDescription,
         kWebSearchArgs().schema(), EffectSet{Effect::Net},
         body<WebSearchArgs>([http, plans](const WebSearchArgs& a) {
             // Read the plan per call so a change in the host's settings reaches

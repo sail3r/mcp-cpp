@@ -16,6 +16,9 @@
 #include <mcp/tools/util/fuzzy_match.hpp>
 #include <mcp/tools/util/find_bytes.hpp>
 #include <mcp/tools/util/error.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/fs_edit/apply_patch.hpp>
+#include <mcp/tools/blocks/fs_edit/edit.hpp>
 
 #include <algorithm>
 #include <cstring>
@@ -1284,50 +1287,19 @@ json edits_shape() {
                     {"required", {"old_text","new_text"}},
                     {"properties", {
                         {"old_text",  {{"type","string"},
-                            {"description","Snippet to find. Matched "
-                                "fuzzily by line edit-distance — minor "
-                                "whitespace/indent drift and single-char "
-                                "typos are tolerated. Should be unique "
-                                "in the file OR accompanied by `line` "
-                                "to disambiguate."}}},
+                            {"description", text_of(blocks::edit::kItemArgs, "old_text").text}}},
                         {"new_text",  {{"type","string"},
-                            {"description","Replacement text. "
-                                "Indentation is auto-adjusted to match "
-                                "the surrounding file convention when "
-                                "old_text was at a different indent "
-                                "level."}}},
+                            {"description", text_of(blocks::edit::kItemArgs, "new_text").text}}},
                         {"replace_all",{{"type","boolean"},
                             {"default", false},
-                            {"description","Replace every occurrence "
-                                "instead of exactly one."}}},
+                            {"description", text_of(blocks::edit::kItemArgs, "replace_all").text}}},
                         {"regex",{{"type","boolean"},
                             {"default", false},
-                            {"description","Treat old_text as an "
-                                "ECMAScript REGEX (multiline: ^ $ anchor "
-                                "per line) and new_text as its replacement "
-                                "template — $1-$9 insert capture groups, "
-                                "$& the whole match ('sed s/…/…/' without "
-                                "the shell trip, and it participates in the "
-                                "diff-review flow unlike bash). A multi-hit "
-                                "pattern still needs replace_all or "
-                                "expected_replacements — same ambiguity "
-                                "contract as literal edits. Empty-matching "
-                                "patterns are rejected. Example: pattern "
-                                "'log_(\\w+)\\(' → replacement "
-                                "'logger.$1(' renames every log_* call "
-                                "keeping the level."}}},
+                            {"description", text_of(blocks::edit::kItemArgs, "regex").text}}},
                         {"expected_replacements",{{"type","integer"},
-                            {"description","If set, edit must match "
-                                "exactly this many times or it fails. "
-                                "Safer than replace_all for known-count "
-                                "refactors — surfaces mismatches as "
-                                "errors instead of silent over-replace."}}},
+                            {"description", text_of(blocks::edit::kItemArgs, "expected_replacements").text}}},
                         {"line",{{"type","integer"},
-                            {"description","1-based line number anchor "
-                                "for ambiguous matches. If old_text "
-                                "could match multiple regions, the one "
-                                "closest to this line (within ~200 "
-                                "lines) wins. Optional."}}},
+                            {"description", text_of(blocks::edit::kItemArgs, "line").text}}},
                     }},
                 }},
     };
@@ -1336,40 +1308,17 @@ json edits_shape() {
 const util::ArgSpec<EditArgs>& kEditArgs() {
     static const util::ArgSpec<EditArgs> spec = [] {
         util::ArgSpec<EditArgs> s{
-            util::arg(&EditArgs::raw_path, "path",
-                      "Absolute or relative path of the existing file. Stream this FIRST.")
+            util::arg(&EditArgs::raw_path, text_of(blocks::edit::kArgs, "path"))
                 .required("path required"),
-            util::arg(&EditArgs::display_description, "display_description",
-                      "One-line summary shown in the card while edits stream — e.g. "
-                      "'Fix null-deref in auth.cpp'. Stream second."),
+            util::arg(&EditArgs::display_description, text_of(blocks::edit::kArgs, "display_description")),
             // The flat single-edit form is accepted too (check_edit_args).
-            util::arg(&EditArgs::edits_in, "edits", "One or more edits, applied in order.")
+            util::arg(&EditArgs::edits_in, text_of(blocks::edit::kArgs, "edits"))
                 .shape(edits_shape()).advertise_required(),
         };
         s.raw(&EditArgs::raw);
         return s;}();
     return spec;
 }
-
-constexpr const char* kEditDescription =
-    "Modify an EXISTING file by applying one or more targeted text "
-    "substitutions. PREFER this tool over `write` whenever you are "
-    "changing only part of a file — it streams less data and produces "
-    "a reviewable diff. Pass `edits: [{old_text, new_text}, ...]`; "
-    "every edit is applied in order. `old_text` is matched FUZZILY "
-    "using line-level edit-distance — minor whitespace, indentation, "
-    "smart-quote / dash, and single-character typo drift between the "
-    "snippet you saw and the file on disk are tolerated automatically. "
-    "Match the snippet as faithfully as you can; if `old_text` could "
-    "plausibly refer to more than one region of the file, add "
-    "surrounding context to disambiguate, OR pass `line: N` (1-based) "
-    "to anchor the match near a known line. To replace multiple "
-    "occurrences pass either `replace_all: true` (replace every hit) "
-    "or `expected_replacements: N` (replace exactly N hits, fail if "
-    "the count differs — safer for refactors). No-op edits (old_text "
-    "== new_text) are silently skipped, not errors. Include a brief "
-    "`display_description` (e.g. 'Fix null-deref in auth.cpp') — it "
-    "shows in the card while edits stream.";
 
 } // namespace (edit)
 
@@ -1943,10 +1892,9 @@ std::expected<ApplyPatchArgs, ToolError> check_apply_patch_args(ApplyPatchArgs a
 const util::ArgSpec<ApplyPatchArgs>& kApplyPatchArgs() {
     static const util::ArgSpec<ApplyPatchArgs> spec = [] {
         util::ArgSpec<ApplyPatchArgs> s{
-            util::arg(&ApplyPatchArgs::raw_path, "path", "File to patch. Stream FIRST. Omit only for a multi-file patch (`*** Begin Patch` envelope or `---`/`+++` headers)."),
-            util::arg(&ApplyPatchArgs::display_description, "display_description",
-                      "One-line summary shown in the card. Stream second."),
-            util::arg(&ApplyPatchArgs::patch, "patch", "A unified diff for THIS file: one or more hunks starting with `@@ -a,b +c,d @@`, body lines prefixed ` ` (context), `-` (remove), `+` (add). File headers (--- / +++) are optional and ignored. Hunks are fuzzy-located (the @@ line numbers are hints), so a patch still applies after the file drifts; every hunk needs \u22651 context line and all hunks apply atomically (any miss \u2192 nothing written).")
+            util::arg(&ApplyPatchArgs::raw_path, text_of(blocks::apply_patch::kArgs, "path")),
+            util::arg(&ApplyPatchArgs::display_description, text_of(blocks::apply_patch::kArgs, "display_description")),
+            util::arg(&ApplyPatchArgs::patch, text_of(blocks::apply_patch::kArgs, "patch"))
                 .required("`patch` is required"),
         };
         return s;}();
@@ -1956,26 +1904,12 @@ const util::ArgSpec<ApplyPatchArgs>& kApplyPatchArgs() {
 } // namespace
 
 void register_edit_tool(Shells& sh) {
-    sh.add("edit", kEditDescription, kEditArgs().schema(),
+    sh.add("edit", blocks::edit::kDescription, kEditArgs().schema(),
            EffectSet{Effect::ReadFs, Effect::WriteFs},
            body<EditArgs>(run_edit, kEditArgs(), check_edit_args), 40'000);
 
     sh.add("apply_patch",
-        "Apply a unified-diff PATCH to one existing file \u2014 the multi-hunk "
-        "editing idiom `edit` can't express in a single call. Give a `patch` "
-        "whose hunks start with `@@ \u2026 @@` and whose body lines are ` `/"
-        "`-`/`+`; each hunk is FUZZY-located by its context + removed lines "
-        "(reusing edit's matcher), so the diff still applies after the file "
-        "has drifted from the line numbers in its headers. All hunks apply "
-        "atomically: if any can't be placed unambiguously, nothing is "
-        "written. Produces a reviewable diff card like `edit`. Use `edit` for "
-        "a one-off substitution, `apply_patch` when you already have a diff. "
-        "MULTI-FILE: omit `path` and pass either a Codex envelope "
-        "(`*** Begin Patch` / `*** Add File: p` (+lines) / `*** Update File: p` "
-        "[+ `*** Move to: q`] with `@@` hunks / `*** Delete File: p` / "
-        "`*** End Patch`) or a unified diff with `--- a/x` / `+++ b/x` headers "
-        "(/dev/null = add/delete). Every file is computed first; if any fails "
-        "nothing is written.",
+        blocks::apply_patch::kDescription,
         kApplyPatchArgs().schema(),
         EffectSet{Effect::ReadFs, Effect::WriteFs},
         body<ApplyPatchArgs>(run_apply_patch, kApplyPatchArgs(), check_apply_patch_args), 40'000);

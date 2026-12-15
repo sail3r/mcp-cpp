@@ -10,8 +10,13 @@
 #include "tool_shell.hpp"
 
 #include <mcp/tools/host.hpp>
+#include <mcp/tools/block_lookup.hpp>
+#include <mcp/tools/blocks/memory/forget.hpp>
+#include <mcp/tools/blocks/memory/remember.hpp>
+#include <mcp/tools/blocks/memory/wipe_memory.hpp>
 
 #include <algorithm>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -79,12 +84,12 @@ void register_memory_tools(Shells& sh, const std::shared_ptr<MemoryStore>& mem) 
     if (scopes.empty()) return;
     const std::string default_scope = scopes.front();
 
-    std::string scope_desc = "Scope: ";
+    std::string scope_names;
     for (std::size_t i = 0; i < scopes.size(); ++i) {
-        if (i) scope_desc += " | ";
-        scope_desc += scopes[i];
+        if (i) scope_names += " | ";
+        scope_names += scopes[i];
     }
-    scope_desc += " (default: " + default_scope + ").";
+    const std::string scope_desc = std::format(blocks::common::kMemoryScope, scope_names, default_scope);
 
     auto known = [scopes](const std::string& s) {
         return std::find(scopes.begin(), scopes.end(), s) != scopes.end();
@@ -92,18 +97,16 @@ void register_memory_tools(Shells& sh, const std::shared_ptr<MemoryStore>& mem) 
 
     // ── remember ───────────────────────────────────────────────────────────
     auto remember = share(ArgSpec<RememberArgs>{
-        arg(&RememberArgs::text, "text",
-            "The fact to remember; one short self-contained sentence.")
+        arg(&RememberArgs::text, text_of(blocks::remember::kArgs, "text"))
             .required("remember: `text` is required (one short sentence)."),
-        arg(&RememberArgs::scope, "scope", scope_desc).suggest(scopes),
-        arg(&RememberArgs::pin, "pin", "Mark cap-exempt; pinned facts survive cap rollover."),
-        arg(&RememberArgs::tags, "tags", "Optional grouping labels."),
-        arg(&RememberArgs::supersedes, "supersedes", "Record id to atomically replace."),
+        arg(&RememberArgs::scope, text_of(blocks::remember::kArgs, "scope"), scope_desc).suggest(scopes),
+        arg(&RememberArgs::pin, text_of(blocks::remember::kArgs, "pin")),
+        arg(&RememberArgs::tags, text_of(blocks::remember::kArgs, "tags")),
+        arg(&RememberArgs::supersedes, text_of(blocks::remember::kArgs, "supersedes")),
     });
     sh.add(
         "remember",
-        "Persist a fact for future turns. Use when the user asks you to "
-        "remember something. The fact is reloaded into context on later turns.",
+        blocks::remember::kDescription,
         remember->schema(),
         EffectSet{},   // pure: persistence is the host's; no fs/net/exec tag for the policy
         spec_body(remember, [mem, scopes, default_scope, known](const RememberArgs& a)
@@ -136,19 +139,14 @@ void register_memory_tools(Shells& sh, const std::shared_ptr<MemoryStore>& mem) 
 
     // ── forget ───────────────────────────────────────────────────────────
     auto forget = share(ArgSpec<ForgetArgs>{
-        arg(&ForgetArgs::id, "id", "Exact record id."),
-        arg(&ForgetArgs::substring, "substring",
-            "Remove every record whose text contains this (case-insensitive)."),
-        arg(&ForgetArgs::scope, "scope",
-            "Limit a substring forget to one scope (default: every scope).").suggest(scopes),
-        arg(&ForgetArgs::dry_run, "dry_run", "Preview substring matches without removing."),
+        arg(&ForgetArgs::id, text_of(blocks::forget::kArgs, "id")),
+        arg(&ForgetArgs::substring, text_of(blocks::forget::kArgs, "substring")),
+        arg(&ForgetArgs::scope, text_of(blocks::forget::kArgs, "scope")).suggest(scopes),
+        arg(&ForgetArgs::dry_run, text_of(blocks::forget::kArgs, "dry_run")),
     });
     sh.add(
         "forget",
-        "Remove a previously-remembered fact. Provide `id` for an exact "
-        "record, or `substring` to remove every fact containing that text "
-        "(optionally only in `scope`). Pass `dry_run:true` with `substring` "
-        "to preview matches first.",
+        blocks::forget::kDescription,
         forget->schema(),
         EffectSet{},
         spec_body(forget, [mem, known](const ForgetArgs& a) -> mcp::cap::Result {
@@ -182,15 +180,14 @@ void register_memory_tools(Shells& sh, const std::shared_ptr<MemoryStore>& mem) 
 
     // ── wipe_memory ──────────────────────────────────────────────────────
     auto wipe = share(ArgSpec<WipeArgs>{
-        arg(&WipeArgs::scope, "scope", scope_desc)
+        arg(&WipeArgs::scope, text_of(blocks::wipe_memory::kArgs, "scope"), scope_desc)
             .suggest(scopes)
             .required("wipe_memory: `scope` is required."),
-        arg(&WipeArgs::confirm, "confirm", "Required true to actually wipe."),
+        arg(&WipeArgs::confirm, text_of(blocks::wipe_memory::kArgs, "confirm")),
     });
     sh.add(
         "wipe_memory",
-        "Wipe every remembered fact in a scope. Call once WITHOUT confirm to "
-        "preview the count; re-call with confirm:true to actually wipe.",
+        blocks::wipe_memory::kDescription,
         wipe->schema(),
         EffectSet{},
         spec_body(wipe, [mem, known](const WipeArgs& a) -> mcp::cap::Result {

@@ -19,6 +19,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace mcp::tools::detail {
@@ -79,15 +80,16 @@ class Shells {
 public:
     explicit Shells(const ToolsetConfig& cfg) : cfg_(cfg) {}
 
-    // Register a tool from name + description + raw JSON schema + effects.
-    // `handler` takes (const Call&, const Json&), or just (const Json&) for
-    // a tool that needs nothing but its arguments.
+    // Register a tool from name + its block's description + raw JSON schema +
+    // effects. `handler` takes (const Call&, const Json&), or just
+    // (const Json&) for a tool that needs nothing but its arguments.
     template <class F>
         requires std::invocable<F&, const Call&, const Json&> || std::invocable<F&, const Json&>
-    void add(std::string name, std::string description, Json schema,
+    void add(std::string name, std::string_view block_description, Json schema,
              EffectSet effects, F handler, int output_budget = 0) {
         Shell s;
         s.tool.name = name;
+        std::string description{block_description};
         if (auto n = cfg_.description_notes.find(name); n != cfg_.description_notes.end())
             description = description.empty() ? n->second : description + " " + n->second;
         if (!description.empty()) s.tool.description = description;

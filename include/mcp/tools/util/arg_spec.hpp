@@ -17,6 +17,7 @@
 // weak model uses, "42" for 42, a string array joined for a string), because
 // the alternative is failing calls a human would read fine.
 
+#include <mcp/tools/blocks/block.hpp>
 #include <mcp/tools/util/arg_reader.hpp>
 #include <mcp/tools/util/error.hpp>
 #include <mcp/tools/util/fs_helpers.hpp>
@@ -227,6 +228,18 @@ private:
 template <class A, ArgValue V>
 [[nodiscard]] Arg<A, V> arg(V A::*member, std::string key, std::string description = {}) {
     return Arg<A, V>(member, std::move(key), std::move(description));
+}
+
+/// A built-in tool's argument: its key and text from the tool's block.
+template <class A, ArgValue V>
+[[nodiscard]] Arg<A, V> arg(V A::*member, blocks::ArgText t) {
+    return Arg<A, V>(member, std::string{t.key}, std::string{t.text});
+}
+
+/// The block's key, with text the tool formats from the block at registration.
+template <class A, ArgValue V>
+[[nodiscard]] Arg<A, V> arg(V A::*member, blocks::ArgText t, std::string formatted) {
+    return Arg<A, V>(member, std::string{t.key}, std::move(formatted));
 }
 
 /// Every argument of one tool. A must be default-constructible: its member
