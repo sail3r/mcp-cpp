@@ -12,7 +12,7 @@ inline constexpr std::string_view kDescription = R"md(Writes a file to the local
 
 Usage:
 - This tool will overwrite the existing file if there is one at the provided path.
-- If this is an existing file, you MUST use the Read tool first to read the file's contents.
+- If this is an existing file, you MUST have read the file's current contents first.
 - Prefer the Edit tool for modifying existing files — it only sends the diff. Only use this tool to create new files or for complete rewrites.)md";
 
 inline constexpr ArgText kArgs[] = {

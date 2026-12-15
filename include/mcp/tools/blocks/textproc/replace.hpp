@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::replace {
 
-inline constexpr std::string_view kDescription = R"md(RULES: DRY-RUN by default — returns a per-file before/after preview + total hit count WITHOUT touching disk; re-run with apply:true to write. ALWAYS pass a `glob` to bound the blast radius. `find` is literal unless regex:true (then $1-$9/$& in `replacement` insert capture groups). — Literal or regex find-and-replace across every file under the glob: the plain-text sibling of rewrite_structural, for renames / string swaps that aren't an AST shape. For code-shape changes (call sites, control flow) prefer rewrite_structural; for a single file prefer edit.)md";
+inline constexpr std::string_view kDescription = R"md(RULES: DRY-RUN by default — returns a per-file before/after preview + total hit count WITHOUT touching disk; re-run with apply:true to write. ALWAYS pass a `glob` to bound the blast radius. `find` is literal unless regex:true (then $1-$9/$& in `replacement` insert capture groups). — Literal or regex find-and-replace across every file under the glob: for renames and string swaps across many files, matched as text.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"display_description", common::kDisplayDescription},

@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::aggregate {
 
-inline constexpr std::string_view kDescription = R"md(USE WHEN the question is "how many X per Y" or "which Y has the most X" — count/group/sum a pattern's matches in ONE pass instead of grep then tallying by hand. The `sort | uniq -c` / GROUP BY for a codebase. `by:capture` groups on a regex group (e.g. TODO owner, count per author); `by:file` answers which files touch X and how often (heat map a refactor); `by:match` tallies the distinct matched strings. `op` is count (default), list (count + sample lines), or sum (total the matched numbers). Sorted by magnitude — dominant group first. Reach for this over grep whenever you'd otherwise count matches yourself.)md";
+inline constexpr std::string_view kDescription = R"md(USE WHEN the question is "how many X per Y" or "which Y has the most X" — count/group/sum a pattern's matches in ONE pass instead of searching then tallying by hand. The `sort | uniq -c` / GROUP BY for a codebase. `by:capture` groups on a regex group (e.g. TODO owner, count per author); `by:file` answers which files touch X and how often (heat map a refactor); `by:match` tallies the distinct matched strings. `op` is count (default), list (count + sample lines), or sum (total the matched numbers). Sorted by magnitude — dominant group first. Reach for this whenever you'd otherwise count matches yourself.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"display_description", common::kDisplayDescription},

@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::extract {
 
-inline constexpr std::string_view kDescription = R"md(RULES: `pattern` is an ECMAScript regex — escape regex metachars in a literal; put the part you want to pull in a group and pass its number as `group` (1 = first group), OR use `delimiter`+`column` for awk-style field slicing (not both). — Project every match of a pattern to a VALUE and return the set (the `rg -o -r` / awk `$N` niche): every import target, route path, TODO owner. `unique` dedups, `count` gives value→frequency (sort|uniq -c), `sort` orders them, response_format=detailed tags each with file:line. One call replaces grep→read→hand-aggregate.)md";
+inline constexpr std::string_view kDescription = R"md(RULES: `pattern` is an ECMAScript regex — escape regex metachars in a literal; put the part you want to pull in a group and pass its number as `group` (1 = first group), OR use `delimiter`+`column` for awk-style field slicing (not both). — Project every match of a pattern to a VALUE and return the set (the `rg -o -r` / awk `$N` niche): every import target, route path, TODO owner. `unique` dedups, `count` gives value→frequency (sort|uniq -c), `sort` orders them, response_format=detailed tags each with file:line. One call replaces search→open→hand-aggregate.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"display_description", common::kDisplayDescription},

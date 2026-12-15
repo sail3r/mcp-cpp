@@ -7,7 +7,7 @@
 
 namespace mcp::tools::blocks::process_start {
 
-inline constexpr std::string_view kDescription = R"md(Start a long-running background process (dev server, watcher, log tail) and return a session id. Waits ~300ms so an immediate crash is reported right away with its exit code and output; otherwise it keeps running for process_poll (incremental output) and process_stop (cleanup).)md";
+inline constexpr std::string_view kDescription = R"md(Start a long-running background process (dev server, watcher, log tail) and return a session id. Waits ~300ms so an immediate crash is reported right away with its exit code and output; otherwise it keeps running, and its output can be polled incrementally and the session stopped with the session id.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"command", R"md(Shell command to run as a persistent background process (dev server, file watcher, log tail).)md"},

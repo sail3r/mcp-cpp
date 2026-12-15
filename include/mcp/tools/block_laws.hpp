@@ -76,4 +76,43 @@ namespace mcp::tools::blocks::laws {
     return true;
 }
 
+[[nodiscard]] constexpr bool word_char(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+// `text` names no tool in `catalogue` other than `self` or one of `own` keys.
+// A tool text is sent whatever else the request carries, so a name in it can
+// point at a tool the request lacks. A token counts as a name when it is
+// snake_case, follows a backtick, or is called like `name(`; a bare English
+// word ("read the file") does not.
+[[nodiscard]] constexpr bool names_no_other_tool(std::string_view text, std::string_view self,
+                                                 std::span<const ArgText> own,
+                                                 std::span<const ToolBlock> catalogue) {
+    std::size_t i = 0;
+    while (i < text.size()) {
+        if (!word_char(text[i])) { ++i; continue; }
+        const std::size_t start = i;
+        while (i < text.size() && word_char(text[i])) ++i;
+        const std::string_view tok = text.substr(start, i - start);
+        const bool marked = tok.find('_') != std::string_view::npos
+                         || (start > 0 && text[start - 1] == '`')
+                         || (i < text.size() && text[i] == '(');
+        if (!marked || tok == self) continue;
+        bool own_key = false;
+        for (const auto& a : own) own_key = own_key || a.key == tok;
+        if (own_key) continue;
+        for (const auto& t : catalogue)
+            if (t.name == tok) return false;
+    }
+    return true;
+}
+
+// The description and every argument text of `b` name no other tool.
+[[nodiscard]] constexpr bool self_contained(const ToolBlock& b, std::span<const ToolBlock> catalogue) {
+    if (!names_no_other_tool(b.description, b.name, b.args, catalogue)) return false;
+    for (const auto& a : b.args)
+        if (!names_no_other_tool(a.text, b.name, b.args, catalogue)) return false;
+    return true;
+}
+
 } // namespace mcp::tools::blocks::laws

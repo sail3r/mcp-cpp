@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::outline {
 
-inline constexpr std::string_view kDescription = R"md(Show a file's SHAPE — a nested tree of its definitions (functions / classes / structs / headings) with line numbers, and NO bodies. The cheap "what's in this file" probe before reading: one call maps a 2000-line source at a fraction of the context cost, then jump to a symbol with read(symbol=) or read(offset=). Unlike read's size-triggered outline, this works at any size and nests methods under their class by indent depth.)md";
+inline constexpr std::string_view kDescription = R"md(Show a file's SHAPE — a nested tree of its definitions (functions / classes / structs / headings) with line numbers, and NO bodies. The cheap "what's in this file" probe before reading: one call maps a 2000-line source at a fraction of the context cost, then open just the symbol or line range you need. It works at any file size and nests methods under their class by indent depth.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"path", R"md(File to outline.)md"},

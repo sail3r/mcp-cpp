@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::repo_map {
 
-inline constexpr std::string_view kDescription = R"md(Token-budgeted ranked map of the codebase: every source file scored by PageRank over the definition/reference graph, top files rendered with their definition signatures (name + line). THE tool to call FIRST in a large or unfamiliar repository — one call replaces a dozen exploratory read/grep rounds. Pass `focus` (task keywords or symbol names) to re-center the ranking on your task.)md";
+inline constexpr std::string_view kDescription = R"md(Token-budgeted ranked map of the codebase: every source file scored by PageRank over the definition/reference graph, top files rendered with their definition signatures (name + line). THE tool to call FIRST in a large or unfamiliar repository — one call replaces a dozen exploratory rounds of opening and searching files. Pass `focus` (task keywords or symbol names) to re-center the ranking on your task.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"focus", R"md(Keywords / symbol names to personalize the ranking around (like aider's chat-file boost). Optional.)md"},

@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::search_code {
 
-inline constexpr std::string_view kDescription = R"md(Semantic search over SOURCE CODE by meaning, not literal text. Use when you don't know the identifier: conceptual queries ("where is retry backoff handled", "code that validates auth tokens") match relevant functions even with zero shared keywords. For exact names/strings, grep is better.)md";
+inline constexpr std::string_view kDescription = R"md(Semantic search over SOURCE CODE by meaning, not literal text. Use when you don't know the identifier: conceptual queries ("where is retry backoff handled", "code that validates auth tokens") match relevant functions even with zero shared keywords. It works from the meaning of your query, so describe the behaviour you are looking for.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"query", R"md(Natural-language description of the code you're looking for.)md"},

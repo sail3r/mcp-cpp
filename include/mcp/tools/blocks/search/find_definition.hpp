@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::find_definition {
 
-inline constexpr std::string_view kDescription = R"md(Jump to where a symbol is DEFINED (function, class, struct, enum, type) across the codebase, using curated per-language definition patterns for C/C++, Python, JavaScript/TypeScript, Go, and Rust — so it returns the declaration, not a ranked overview (that's `repo_map`). To find USES of a symbol, use `grep` with word=true; for calls with a specific shape use `search_structural`.)md";
+inline constexpr std::string_view kDescription = R"md(Jump to where a symbol is DEFINED (function, class, struct, enum, type) across the codebase, using curated per-language definition patterns for C/C++, Python, JavaScript/TypeScript, Go, and Rust — so it returns the declaration itself: the file and line where the symbol is defined.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"display_description", common::kDisplayDescription},

@@ -8,7 +8,7 @@
 
 namespace mcp::tools::blocks::web_search {
 
-inline constexpr std::string_view kDescription = R"md(Search the web. Tries the configured search services in order until one returns results. Output is `[via ENGINE]` followed by numbered title / URL / snippet for each hit. Use web_fetch on a result URL to read the page. Standard search operators work in the query: `site:docs.python.org`, `"exact phrase"`, `-exclude`; or pass allowed_domains / blocked_domains to filter results. Duplicate URLs (AMP / mobile / archive mirrors) are auto-deduped. Cite the URL of any result you use.)md";
+inline constexpr std::string_view kDescription = R"md(Search the web. Tries the configured search services in order until one returns results. Output is `[via ENGINE]` followed by numbered title / URL / snippet for each hit. A snippet is short; open a result's page before relying on it. Standard search operators work in the query: `site:docs.python.org`, `"exact phrase"`, `-exclude`; or pass allowed_domains / blocked_domains to filter results. Duplicate URLs (AMP / mobile / archive mirrors) are auto-deduped. Cite the URL of any result you use.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"display_description", common::kDisplayDescription},

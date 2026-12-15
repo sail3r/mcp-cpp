@@ -17,7 +17,7 @@ inline constexpr ArgText kArgs[] = {
     {"glob", R"md(Filter files by glob. A bare pattern like `*.cpp` matches the filename anywhere; a slash pattern like `src/*.ts` or `**/test/*.py` matches the workspace-relative path.)md"},
     {"case_sensitive", R"md(Omit for smart case: an all-lowercase pattern matches any case, a pattern with an uppercase letter matches exactly. true/false forces it.)md"},
     {"word", R"md(Whole-word match: `foo` won't match `foobar` or `do_foo`. Use for finding all USES of an identifier.)md"},
-    {"context", R"md(`line` (default) = ±2 lines around each hit. `block` = the WHOLE enclosing function/block, so you rarely need a follow-up `read`. A number `0`-`60` = ±N lines (like grep -C N) (use `0` for match lines only — densest content view).)md"},
+    {"context", R"md(`line` (default) = ±2 lines around each hit. `block` = the WHOLE enclosing function/block, so you rarely need to open the file afterwards. A number `0`-`60` = ±N lines (like grep -C N) (use `0` for match lines only — densest content view).)md"},
     {"output", R"md(`content` (default) = matching lines with context. `files` = one path + match-count per line, no line bodies (the survey view: WHICH files touch X). `count` = per-file match counts only (the cheapest probe: HOW WIDESPREAD is X — run this before a bulk rewrite).)md"},
     {"offset", R"md(Skip this many matches (for pagination))md"},
     {"limit", R"md(Matches per page (default 20, max 200). Use this instead of piping to `head`.)md"},

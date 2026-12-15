@@ -7,7 +7,7 @@
 
 namespace mcp::tools::blocks::process_stop {
 
-inline constexpr std::string_view kDescription = R"md(Terminate (SIGTERM→SIGKILL) and reap a background session, returning its exit code and any final output not yet delivered by process_poll. Always call this to clean up a session you started.)md";
+inline constexpr std::string_view kDescription = R"md(Terminate (SIGTERM→SIGKILL) and reap a background session, returning its exit code and any final output not yet delivered by an earlier poll. Always call this to clean up a session you started.)md";
 
 inline constexpr ArgText kArgs[] = {
     {"id", R"md(Session id to terminate and reap.)md"},
