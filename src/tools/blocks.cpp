@@ -1,90 +1,24 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Compile-time laws over the tool blocks (include/mcp/tools/blocks). The
-// blocks are hand-edited prose; these catch an edit that would send a model
-// broken text, at build time.
+// Compile-time checks over the tool blocks (include/mcp/tools/blocks). The
+// blocks are hand-edited prose; the laws (block_laws.hpp) catch an edit that
+// would send a model broken text, at build time.
 //
 // One static_assert per block: clang and MSVC stop constant evaluation at
 // 2^20 steps, so a law over every block at once may not fit.
 
 #include <mcp/tools/blocks/all.hpp>
 #include <mcp/tools/blocks/common.hpp>
-
-#include <cstddef>
-#include <iterator>
-#include <span>
-#include <string_view>
+#include <mcp/tools/block_laws.hpp>
 
 namespace mcp::tools::blocks {
-namespace {
 
-// Well-formed UTF-8: no overlong forms, no surrogates, nothing past U+10FFFF.
-// A JSON encoder rejects anything else (MSVC without /utf-8 once produced it).
-constexpr bool valid_utf8(std::string_view s) {
-    std::size_t i = 0;
-    while (i < s.size()) {
-        const auto b = static_cast<unsigned char>(s[i]);
-        std::size_t n = 0;
-        char32_t cp = 0, min = 0;
-        if (b < 0x80) { ++i; continue; }
-        else if ((b & 0xE0) == 0xC0) { n = 1; cp = b & 0x1F; min = 0x80; }
-        else if ((b & 0xF0) == 0xE0) { n = 2; cp = b & 0x0F; min = 0x800; }
-        else if ((b & 0xF8) == 0xF0) { n = 3; cp = b & 0x07; min = 0x10000; }
-        else return false;
-        if (i + n >= s.size()) return false;
-        for (std::size_t k = 1; k <= n; ++k) {
-            const auto c = static_cast<unsigned char>(s[i + k]);
-            if ((c & 0xC0) != 0x80) return false;
-            cp = (cp << 6) | (c & 0x3F);
-        }
-        if (cp < min || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return false;
-        i += n + 1;
-    }
-    return true;
-}
+using laws::args_well_formed;
+using laws::sendable;
+using laws::valid_utf8;
+using laws::well_formed;
 
-constexpr bool space(char c) { return c == ' ' || c == '\n' || c == '\t' || c == '\r'; }
-
-// Text as sent: valid UTF-8 and no stray whitespace at either end.
-constexpr bool sendable(std::string_view s) {
-    return valid_utf8(s) && (s.empty() || (!space(s.front()) && !space(s.back())));
-}
-
-// A JSON property name a model can spell: lowercase snake_case.
-constexpr bool key_ok(std::string_view k) {
-    if (k.empty() || k.front() < 'a' || k.front() > 'z') return false;
-    for (char c : k)
-        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) return false;
-    return true;
-}
-
-// Each key well formed and listed once, each text sendable (empty sends none).
-constexpr bool args_well_formed(std::span<const ArgText> args) {
-    for (std::size_t i = 0; i < args.size(); ++i) {
-        if (!key_ok(args[i].key) || !sendable(args[i].text)) return false;
-        for (std::size_t j = 0; j < i; ++j)
-            if (args[j].key == args[i].key) return false;
-    }
-    return true;
-}
-
-// The description is present and at most 1500 bytes: past ~1200 a
-// description costs more than it teaches (xibe's toolchain test, same bound).
-constexpr bool well_formed(std::string_view description, std::span<const ArgText> args) {
-    return !description.empty() && description.size() <= 1500 && sendable(description)
-        && args_well_formed(args);
-}
-
-constexpr bool unique_names() {
-    for (std::size_t i = 0; i < std::size(kTools); ++i)
-        for (std::size_t j = 0; j < i; ++j)
-            if (kTools[j].name == kTools[i].name) return false;
-    return true;
-}
-
-} // namespace
-
-static_assert(unique_names(), "two blocks share a tool name");
+static_assert(laws::unique_names(kTools), "two blocks share a tool name");
 
 static_assert(well_formed(aggregate::kDescription, aggregate::kArgs), "block: aggregate");
 static_assert(well_formed(apply_patch::kDescription, apply_patch::kArgs), "block: apply_patch");

@@ -233,6 +233,9 @@ block doesn't list fails the build. `blocks/all.hpp` lists every block.
 
 - `src/tools/blocks.cpp` checks each block at compile time: valid UTF-8, no
   stray whitespace, a description of at most 1500 bytes, unique keys and names.
+  The laws are in `block_laws.hpp`, so a host can check its own tool blocks
+  the same way. Like `text_of` (`block_lookup.hpp`), they sit beside
+  `blocks/`, which holds text and plain data only.
 - `tests/toolset_test.cpp` checks every advertised tool sends exactly its
   block's text, and keeps the rest of the wire (keys, types, required, enums,
   bounds, annotations) in `tests/fixtures/tool_structure.json`. To accept a
