@@ -67,13 +67,6 @@ struct ToolsetConfig {
 
     // Per-tool output budget defaults (chars). 0 ⇒ no cap.
     int  default_output_budget = 60'000;
-
-    // Steering text is a host's call, not the library's: how strongly to
-    // push a model from `shell` toward `read`, which tool to prefer for
-    // what. The built-in descriptions say what a tool does. A host that
-    // wants to say more appends it here, keyed by tool name; the text is
-    // added after the built-in description.
-    std::map<std::string, std::string, std::less<>> description_notes;
 };
 
 // ── The provider factory ───────────────────────────────────────────────────
@@ -94,8 +87,8 @@ make_provider(HostServices svc,
 // nullopt for a name the toolset doesn't have.
 [[nodiscard]] std::optional<EffectSet> effects_for_builtin(std::string_view name);
 
-// Every built-in tool as make_provider advertises it with every family on and
-// no description_notes: what a host's audit or a test compares against.
+// Every built-in tool as make_provider advertises it with every family on:
+// what a host's audit or a test compares against.
 [[nodiscard]] std::vector<mcp::Tool> builtin_tools();
 
 // A cap::EffectFn keyed off the RICH built-in effect table (effects_for_builtin)

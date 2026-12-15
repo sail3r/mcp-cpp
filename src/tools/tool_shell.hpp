@@ -89,10 +89,7 @@ public:
              EffectSet effects, F handler, int output_budget = 0) {
         Shell s;
         s.tool.name = name;
-        std::string description{block_description};
-        if (auto n = cfg_.description_notes.find(name); n != cfg_.description_notes.end())
-            description = description.empty() ? n->second : description + " " + n->second;
-        if (!description.empty()) s.tool.description = description;
+        if (!block_description.empty()) s.tool.description = std::string{block_description};
         try { s.tool.inputSchema = mcp::from_json<mcp::JsonSchema>(schema); }
         catch (...) {}
         // Annotations mirror the effect tags so a plain MCP client gets the

@@ -8,8 +8,8 @@
 namespace mcp::tools::blocks::shell {
 
 // The shell a command runs under differs by platform, so the text does.
-inline constexpr std::string_view kDescriptionPosix = R"md(Executes a shell command and returns its combined output. The command runs under the operating-system shell (POSIX /bin/sh on Linux and macOS), not bash — keep commands portable and avoid bashisms. Output is truncated at 30k chars.)md";
-inline constexpr std::string_view kDescriptionWindows = R"md(Executes a shell command and returns its combined output. Output is truncated at 30k chars. This runs under cmd.exe on Windows — use native equivalents like `dir`, `where`, `systeminfo`, `type`, `findstr`, or `powershell -c`. POSIX-only commands (`uname`, `cat /etc/os-release`, `sw_vers`, `ls`, `grep`, `sed`, `awk`, heredocs) will fail.)md";
+inline constexpr std::string_view kDescriptionPosix = R"md(Executes a shell command and returns its combined output. The command runs under the operating-system shell (POSIX /bin/sh on Linux and macOS), not bash — keep commands portable and avoid bashisms. Output is truncated at 30k chars. Use for builds, tests, git, etc. Do NOT use for file IO — use the write/edit/read tools instead (no cat/echo/sed/heredoc to create or modify files).)md";
+inline constexpr std::string_view kDescriptionWindows = R"md(Executes a shell command and returns its combined output. Output is truncated at 30k chars. This runs under cmd.exe on Windows — use native equivalents like `dir`, `where`, `systeminfo`, `type`, `findstr`, or `powershell -c`. POSIX-only commands (`uname`, `cat /etc/os-release`, `sw_vers`, `ls`, `grep`, `sed`, `awk`, heredocs) will fail. Use for builds, tests, git, etc. Do NOT use for file IO — use the write/edit/read tools instead (no cat/echo/sed/heredoc to create or modify files).)md";
 #ifdef _WIN32
 inline constexpr std::string_view kDescription = kDescriptionWindows;
 #else
