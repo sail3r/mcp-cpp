@@ -61,7 +61,6 @@ constexpr int kMaxTimeout     = 900;
 struct BashArgs {
     json        command_in;   // a string, or an argv list (normalize_command)
     std::string command;      // the script, after normalising
-    bool        timeout_given = false;  // caller set timeout/timeout_ms
     std::string cd;        // optional; empty = inherit cwd
     bool        cd_given = false;   // the caller passed `cd` (beats shell_cwd)
     bool        background_on_timeout = false;   // on_timeout="background"
@@ -185,7 +184,6 @@ std::expected<BashArgs, ToolError> check_bash_args(BashArgs a, const util::Bound
         return std::unexpected(ToolError::invalid_args("command must not be empty"));
 
     int timeout_int = a.timeout_in.value_or(kDefaultTimeout);
-    const bool timeout_given = a.timeout_in.has_value() || a.timeout_ms_in.has_value();
     if (a.timeout_ms_in && *a.timeout_ms_in > 0) timeout_int = (*a.timeout_ms_in + 999) / 1000;
     // Out-of-range: clamp UP to the max rather than silently resetting a
     // too-large request to the default: a model asking for more time wants
@@ -309,7 +307,6 @@ std::expected<BashArgs, ToolError> check_bash_args(BashArgs a, const util::Bound
 
     a.command = std::move(cmd);
     a.timeout = timeout_int;
-    a.timeout_given = timeout_given;
     a.cd = std::move(cd);
     a.env = std::move(env);
     return a;
@@ -458,9 +455,10 @@ ExecResult run_bash(const BashArgs& a, CallExec& exec) {
     if (!cwd.empty()) ereq.cwd = cwd;
     ereq.env              = child_env;
     ereq.budgets.idle     = std::chrono::seconds{tmo_s};
-    // An explicit timeout is a promise about total runtime, not just silence:
-    // a loop that prints every second must still stop when asked.
-    if (a.timeout_given) ereq.budgets.wall = std::chrono::seconds{tmo_s};
+    // The timeout bounds total runtime too, not just silence: a loop that
+    // prints every second must still stop, and a host's own wall ceiling or
+    // wedge net never has to.
+    ereq.budgets.wall = std::chrono::seconds{tmo_s};
     ereq.max_output_bytes = kCaptureCap;
 
     // on_timeout="background": run it as a process session from the start,

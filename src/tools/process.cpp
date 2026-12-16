@@ -56,8 +56,9 @@ std::optional<int> exit_code_of(const std::optional<ExecOutcome>& o) {
     }, *o);
 }
 
-// Only the conversation that started a session sees it; another one's id
-// reads as unknown, so a reply never reveals that it exists.
+// Only the conversation that started a session sees it: another one's id gets
+// the reply an unused id gets. Ids share one counter, so a gap shows that some
+// session exists elsewhere, never whose it is or what it runs.
 bool visible_to(const Call& call, const state::Proc& p) {
     return p.owner.conversation == call.conversation;
 }
@@ -166,8 +167,8 @@ void unregister_proc(const Call& call, const std::string& id) {
 std::expected<void, ToolError> admit_session(const Call& call) {
     // Make room by dropping sessions whose program has ended. A model that
     // starts many short-lived processes and never stops them would
-    // otherwise hit the cap. Ended means reaped: there's nothing left to
-    // read, the program can't produce more.
+    // otherwise hit the cap. Any owner's ended session goes, so its owner can
+    // miss the exit report and the last unread output (its log keeps them).
     auto [count, entries] = call.with([](ToolState& s) {
         std::vector<Entry> all;
         all.reserve(s.procs.size());
@@ -177,8 +178,7 @@ std::expected<void, ToolError> admit_session(const Call& call) {
     if (count >= kMaxSessions) {
         std::vector<std::string> ended;
         for (const auto& e : entries) {
-            // A zero-wait, zero-byte read only asks "are you done?".
-            if (!e->session->read(std::chrono::milliseconds{0}, 0).running)
+            if (!e->session->running())
                 ended.push_back(e->id);
         }
         // The removed entries die here, after the state is released, so a
@@ -306,7 +306,7 @@ ExecResult run_poll(const Call& call, const PollArgs& args, CallExec&) {
     if (!entry)
         return std::unexpected(ToolError::not_found(
             "unknown process session: " + args.id + live_session_hint(call)
-            + ". Sessions live only as long as this xibe process; one "
+            + ". Sessions live only as long as the host process; one "
             "started before a restart, or stopped/reaped, is gone. Its "
             "output may still be in the log it wrote to."));
 
@@ -365,11 +365,11 @@ ExecResult run_stop(const Call& call, const StopArgs& args, CallExec&) {
     if (!entry)
         return std::unexpected(ToolError::not_found(
             "unknown process session: " + args.id + live_session_hint(call)
-            + ". Sessions live only as long as this xibe process; one "
+            + ". Sessions live only as long as the host process; one "
             "started before a restart, or stopped/reaped, is gone. Its "
             "output may still be in the log it wrote to."));
     auto& s = *entry->session;
-    const bool was_running = s.read(std::chrono::milliseconds{0}, 0).running;
+    const bool was_running = s.running();
     s.stop();
     // Give it the TERM->KILL grace to finish, so the reply carries the exit
     // code and the last output. Bounded: a call never hangs on a stop.

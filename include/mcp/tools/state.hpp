@@ -4,11 +4,11 @@
 // one value the host owns.
 //
 //   The tools keep a little state across calls: the workspace boundary and
-//   the extra roots a read may reach; what each reader has already been
-//   shown (so a repeat read can answer "unchanged"); the last snapshot of
-//   every file a tool read or wrote (so a write refuses to clobber a file
-//   that changed underneath it); the background processes `process_start`
-//   left running; the repo_map graphs.
+//   the extra roots a read may reach; what each owner (conversation,
+//   reader) has already been shown (so a repeat read can answer
+//   "unchanged"); the last snapshot of every file a tool read or wrote (so
+//   a write refuses to clobber a file that changed underneath it); the
+//   process sessions left running, each with its owner; the repo_map graphs.
 //
 //   None of it is a static. ToolState is plain data. The host decides how
 //   it is shared: it implements StateAccess, whose with() runs a function on

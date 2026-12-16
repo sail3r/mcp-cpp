@@ -94,6 +94,10 @@ public:
             std::chrono::steady_clock::now() - started_);
         return r;
     }
+    bool running() override {
+        std::lock_guard lk(mu_);
+        return !exited_;
+    }
     void stop() noexcept override {
         std::lock_guard lk(mu_);
         if (!exited_) ::kill(-pid_, SIGKILL);

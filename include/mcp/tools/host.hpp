@@ -421,10 +421,11 @@ struct ExecResult {
 /// place that decides what has been seen.
 ///
 /// Contract (every host must meet it; process_tools_test checks it):
-///   * read() and stop() are safe from any thread, at the same time.
+///   * read(), running() and stop() are safe from any thread, at the same time.
 ///   * Two concurrent read()s get disjoint output: each byte is returned at
 ///     most once.
-///   * read() blocks at most `wait`. stop() and the destructor never block.
+///   * read() blocks at most `wait`. running(), stop() and the destructor
+///     never block.
 ///     Dropping the last handle stops the program; the host reaps it in the
 ///     background.
 struct Session {
@@ -453,6 +454,10 @@ struct Session {
     /// Blocking only for that long: a tool call must not hang on a server
     /// that has gone quiet, because quiet is the normal state of a server.
     [[nodiscard]] virtual Read read(std::chrono::milliseconds wait, std::size_t max) = 0;
+
+    /// Is the program still running? Never blocks and takes no output: a
+    /// read(0, 0) would answer too, but drops every byte not yet read.
+    [[nodiscard]] virtual bool running() = 0;
 
     /// Ask it to stop, then insist. Returns at once. Idempotent.
     virtual void stop() noexcept = 0;

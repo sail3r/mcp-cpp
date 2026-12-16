@@ -18,6 +18,7 @@
 #include <mcp/tools/util/fs_helpers.hpp>
 #include <mcp/cap/local.hpp>
 
+#include <atomic>
 #include <cassert>
 #include <cctype>
 #include <chrono>
@@ -86,7 +87,9 @@ struct LockedStateAccess final : StateAccess {
 
 // A session that never ends, to fill the cap without starting programs.
 struct IdleSession final : Session {
-    Read read(std::chrono::milliseconds, std::size_t) override { return {}; }
+    std::atomic<int> reads{0};
+    Read read(std::chrono::milliseconds, std::size_t) override { ++reads; return {}; }
+    bool running() override { return true; }
     void stop() noexcept override {}
 };
 
@@ -492,12 +495,16 @@ int main() {
     }
 
     // ── 13. the cap is shared, and a shell session counts toward it ────────
+    //    Checking for room never reads a session: a read would take output
+    //    its owner has not polled yet.
     {
-        ws_state->with([](ToolState& s) {
+        std::vector<std::shared_ptr<IdleSession>> idle;
+        ws_state->with([&](ToolState& s) {
             for (int i = 0; i < 64; ++i) {
                 auto e = std::make_shared<state::Proc>();
                 e->id      = "idle-" + std::to_string(i);
-                e->session = std::make_shared<IdleSession>();
+                idle.push_back(std::make_shared<IdleSession>());
+                e->session = idle.back();
                 e->owner   = {"conv-full", ""};
                 s.procs.emplace(e->id, std::move(e));
             }
@@ -511,6 +518,7 @@ int main() {
         auto s = call_as(*provider, "conv-C", "", "shell", sh);
         CHECK(s.is_error);
         CHECK(contains(s.text, "limit reached (64"));
+        for (const auto& i : idle) CHECK(i->reads == 0);
         CHECK(stop_sessions(*ws_state, [](const state::Owner&) { return true; }) == 64);
         std::puts("shared cap: ok");
     }
